@@ -1,12 +1,50 @@
 import { describe, it, expect } from 'vitest';
-import { judgeHit, judgeMiss, FEEDBACK_COLORS } from './scoring.js';
+import { findHittableNote, judgeHit, judgeMiss, FEEDBACK_COLORS } from './scoring.js';
 import {
   PERFECT_WINDOW,
   GOOD_WINDOW,
+  MISS_WINDOW,
   SCORE_PERFECT,
   SCORE_GOOD,
   SCORE_MISS,
 } from '../constants.js';
+
+// ---------------------------------------------------------------------------
+// findHittableNote
+// ---------------------------------------------------------------------------
+describe('findHittableNote', () => {
+  const makeNote = (targetMs, overrides = {}) => ({
+    lane: 0, targetMs, active: true, hit: false, ...overrides,
+  });
+
+  it('ignores a visible note that is still far away', () => {
+    expect(findHittableNote([makeNote(2000)], 0, 1000)).toBeNull();
+  });
+
+  it('accepts early and late presses up to MISS_WINDOW, but no further', () => {
+    const notes = [makeNote(1000)];
+    expect(findHittableNote(notes, 0, 1000 - MISS_WINDOW)?.diffMs).toBe(MISS_WINDOW);
+    expect(findHittableNote(notes, 0, 1000 + MISS_WINDOW)?.diffMs).toBe(MISS_WINDOW);
+    expect(findHittableNote(notes, 0, 1000 - MISS_WINDOW - 1)).toBeNull();
+    expect(findHittableNote(notes, 0, 1000 + MISS_WINDOW + 1)).toBeNull();
+  });
+
+  it('picks the closest note when several are in range', () => {
+    const near = makeNote(1050);
+    const result = findHittableNote([makeNote(900), near], 0, 1000);
+    expect(result.note).toBe(near);
+    expect(result.diffMs).toBe(50);
+  });
+
+  it('skips other lanes, resolved notes and inactive notes', () => {
+    const notes = [
+      makeNote(1000, { lane: 1 }),
+      makeNote(1000, { hit: true }),
+      makeNote(1000, { active: false }),
+    ];
+    expect(findHittableNote(notes, 0, 1000)).toBeNull();
+  });
+});
 
 // ---------------------------------------------------------------------------
 // judgeHit

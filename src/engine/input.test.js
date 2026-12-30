@@ -130,6 +130,24 @@ describe('setupKeyboard', () => {
     expect(input.consumePress(3)).toBe(false);
   });
 
+  it('clearPresses discards all unconsumed presses', () => {
+    const input = setupKeyboard();
+    pressKey('d');
+    pressKey('k');
+    input.clearPresses();
+
+    for (let lane = 0; lane < 4; lane++) {
+      expect(input.consumePress(lane)).toBe(false);
+    }
+  });
+
+  it('still registers presses made after clearPresses', () => {
+    const input = setupKeyboard();
+    input.clearPresses();
+    pressKey('d');
+    expect(input.consumePress(0)).toBe(true);
+  });
+
   it('teardown removes the keydown listener', () => {
     const input = setupKeyboard();
     input.teardown();

@@ -5,6 +5,7 @@
 import {
   PERFECT_WINDOW,
   GOOD_WINDOW,
+  MISS_WINDOW,
   SCORE_PERFECT,
   SCORE_GOOD,
   SCORE_MISS,
@@ -14,6 +15,30 @@ import {
  * Result of judging a note hit.
  * @typedef {{ result: 'perfect' | 'good' | 'miss', points: number, combo: number }} HitResult
  */
+
+/**
+ * Find the note a keypress should be judged against: the closest unresolved
+ * note in the lane, as long as it is within MISS_WINDOW. Presses further away
+ * than that match nothing, so a stray key can't use up a distant note.
+ *
+ * @param {Array<{ lane: number, targetMs: number, active: boolean, hit: boolean }>} notes
+ * @param {number} lane
+ * @param {number} currentTimeMs
+ * @returns {{ note: object, diffMs: number } | null}
+ */
+export function findHittableNote(notes, lane, currentTimeMs) {
+  let closest = null;
+  let closestDiff = Infinity;
+  for (const note of notes) {
+    if (!note.active || note.hit || note.lane !== lane) continue;
+    const diff = Math.abs(currentTimeMs - note.targetMs);
+    if (diff <= MISS_WINDOW && diff < closestDiff) {
+      closestDiff = diff;
+      closest = note;
+    }
+  }
+  return closest ? { note: closest, diffMs: closestDiff } : null;
+}
 
 /**
  * Judge a player's keypress against a note.
