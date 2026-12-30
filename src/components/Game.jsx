@@ -44,10 +44,11 @@ const FEEDBACK_DURATION_MS = 700;
  *   audioBuffer: AudioBuffer,
  *   audioCtx: AudioContext,
  *   songTitle: string,
- *   onRestart: () => void,
+ *   onReplay: () => void,   // play the same song again
+ *   onHome: () => void,     // back to the upload screen
  * }} props
  */
-export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRestart, settings }) {
+export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onReplay, onHome, settings }) {
   const canvasRef = useRef(null);
   const rafRef = useRef(null);
   const inputRef = useRef(null);
@@ -485,10 +486,6 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRest
     setSongPhase('leaderboard');
   }, [playerName, songTitle]);
 
-  const handlePlayAgain = useCallback(() => {
-    onRestart();
-  }, [onRestart]);
-
   // -------------------------------------------------------------------------
   // Pause / Resume
   // -------------------------------------------------------------------------
@@ -518,8 +515,8 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRest
     resumeCountdownRef.current = 0;
     // Stop audio and go back to upload screen
     try { sourceRef.current?.stop(); } catch { /* already stopped */ }
-    onRestart();
-  }, [onRestart]);
+    onHome();
+  }, [onHome]);
 
   // Spacebar to toggle pause
   useEffect(() => {
@@ -585,7 +582,7 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRest
             <button className="song-done-btn" onClick={handleHome}>
               🏠 Home
             </button>
-            <button className="song-done-btn" onClick={handlePlayAgain}>
+            <button className="song-done-btn" onClick={onReplay}>
               🔁 Restart
             </button>
           </div>
@@ -667,9 +664,14 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRest
             )}
           </div>
 
-          <button className="song-done-btn" onClick={handlePlayAgain}>
-            Play Again
-          </button>
+          <div className="pause-actions">
+            <button className="song-done-btn" onClick={onReplay}>
+              🔁 Play Again
+            </button>
+            <button className="song-done-btn" onClick={handleHome}>
+              🏠 Home
+            </button>
+          </div>
         </div>
       )}
 

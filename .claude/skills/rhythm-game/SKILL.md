@@ -156,7 +156,8 @@ source.onended         ─┤→  songPhase = 'nameInput'
                                    ↓
                               Top 10 list (current entry highlighted)
                                    ↓
-                              Play Again → onRestart → back to upload
+                              Play Again → onReplay → same song, fresh Game
+                              Home       → onHome   → back to upload
 ```
 
 ## Leaderboard

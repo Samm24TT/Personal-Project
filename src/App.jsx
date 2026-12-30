@@ -17,6 +17,7 @@ export default function App() {
   const [songTitle, setSongTitle] = useState('');
   const [settings, setSettings] = useState(() => loadSettings());
   const [audioCtx, setAudioCtx] = useState(null);
+  const [playId, setPlayId] = useState(0);          // bumped to remount Game for a replay
 
   // Single AudioContext for the whole session (analysis + playback).
   // Created lazily on first user interaction to satisfy browser autoplay policy.
@@ -42,8 +43,14 @@ export default function App() {
     setScreen('playing');
   }, []);
 
-  // Restart — go back to upload screen
-  const handleRestart = useCallback(() => {
+  // Replay the same song — a new key remounts Game with fresh state while
+  // keeping the decoded audio and beatmap in memory
+  const handleReplay = useCallback(() => {
+    setPlayId((id) => id + 1);
+  }, []);
+
+  // Home — discard the song and go back to the upload screen
+  const handleHome = useCallback(() => {
     setScreen('upload');
     setBeatmap(null);
     setAudioBuffer(null);
@@ -62,11 +69,13 @@ export default function App() {
       )}
       {screen === 'playing' && beatmap && audioBuffer && (
         <Game
+          key={playId}
           beatmap={beatmap}
           audioBuffer={audioBuffer}
           audioCtx={audioCtx}
           songTitle={songTitle}
-          onRestart={handleRestart}
+          onReplay={handleReplay}
+          onHome={handleHome}
           settings={settings}
         />
       )}
