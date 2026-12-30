@@ -58,7 +58,8 @@ function hexToRgba(hex, alpha) {
 
 /**
  * Draw frequency-reactive bars spanning the full canvas width.
- * Rendered first in the frame so lanes and notes appear on top.
+ * Must be drawn after drawLanes (which fills an opaque background) and
+ * before the notes, so the bars are visible but never cover gameplay.
  *
  * @param {CanvasRenderingContext2D} ctx
  * @param {Uint8Array|null} freqData — 0–255 per frequency bin (from AnalyserNode)
@@ -774,13 +775,13 @@ export function drawParticles(ctx, particles) {
 export function drawFrame(ctx, state) {
   ctx.save();
 
-  // Audio visualization (frequency bars, behind everything)
+  // Background + lanes (with key-press flash)
+  drawLanes(ctx, state.laneFlashes);
+
+  // Audio visualization (frequency bars, over the lanes, behind notes and UI)
   if (state.freqData) {
     drawVisualization(ctx, state.freqData);
   }
-
-  // Background + lanes (with key-press flash)
-  drawLanes(ctx, state.laneFlashes);
 
   // Hit zone (with hit effect rings)
   drawHitZone(ctx, state.hitEffects);
