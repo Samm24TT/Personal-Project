@@ -14,7 +14,7 @@ import { LANES } from '../constants.js';
  * pressed *since the last consume*.  Returns `true` exactly once per physical
  * keypress (rising-edge).
  *
- * @returns {{ consumePress: (laneIdx: number) => boolean, teardown: () => void }}
+ * @returns {{ consumePress: (laneIdx: number) => boolean, clearPresses: () => void, teardown: () => void }}
  */
 export function setupKeyboard() {
   /** @type {Set<number>} — lane indices with an unconsumed press */
@@ -47,6 +47,11 @@ export function setupKeyboard() {
         return true;
       }
       return false;
+    },
+
+    /** Discard every unconsumed press (e.g. keys pressed while paused). */
+    clearPresses() {
+      pressed.clear();
     },
 
     /** Remove the keyboard listener. */

@@ -18,7 +18,7 @@ import {
 } from '../constants.js';
 import { drawFrame, drawCountdown, spawnParticles, updateParticles } from '../engine/renderer.js';
 import { setupKeyboard } from '../engine/input.js';
-import { judgeHit, judgeMiss, FEEDBACK_COLORS } from '../engine/scoring.js';
+import { findHittableNote, judgeHit, judgeMiss, FEEDBACK_COLORS } from '../engine/scoring.js';
 import { saveEntry, getTopN, isTopScore } from '../engine/leaderboard.js';
 import { createVisualizer, getFrequencyData } from '../engine/audioVisualizer.js';
 import './Game.css';
@@ -201,6 +201,8 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
           resumeCountdownRef.current = 0;
           pausedRef.current = false;
           setResumeCountdown(null);
+          // Discard keys pressed while paused so they don't count as hits
+          input?.clearPresses();
           audioCtx.resume();
           setSongPhase('playing');
         } else {
@@ -250,11 +252,7 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
     if (songTimeS < 0) {
       // Drain any keypresses that happened during countdown so they don't
       // register as hits the moment gameplay begins.
-      if (input) {
-        for (let lane = 0; lane < LANE_COUNT; lane++) {
-          input.consumePress(lane);
-        }
-      }
+      input?.clearPresses();
 
       const ctx = canvas.getContext('2d');
       drawCountdown(ctx, songTimeS);
@@ -332,22 +330,13 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
         // Flash the lane on every keypress (even if no note is there)
         state.laneFlashes[lane] = 1;
 
-        // Find the closest un-hit note in this lane
-        let closest = null;
-        let closestDiff = Infinity;
-        for (const note of notesRef.current) {
-          if (!note.active || note.hit || note.lane !== lane) continue;
-          const diff = Math.abs(currentTimeMs - note.targetMs);
-          if (diff < closestDiff) {
-            closestDiff = diff;
-            closest = note;
-          }
-        }
+        // Presses with no note close enough are ignored
+        const target = findHittableNote(notesRef.current, lane, currentTimeMs);
 
-        if (closest) {
-          const { result, points, combo } = judgeHit(closestDiff, state.combo);
-          closest.hit = true;
-          closest.active = false;
+        if (target) {
+          const { result, points, combo } = judgeHit(target.diffMs, state.combo);
+          target.note.hit = true;
+          target.note.active = false;
           state.combo = combo;
           state.score += points;
           state.totalJudged++;
@@ -368,15 +357,15 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
             if (settings?.particles !== false) {
               spawnParticles(state.particles, lane);
             }
-
-            state.feedback.push({
-              text:    result.toUpperCase(),
-              lane,
-              y:       HIT_ZONE_Y - 20,
-              opacity: 1,
-              color:   FEEDBACK_COLORS[result],
-            });
           }
+
+          state.feedback.push({
+            text:    result.toUpperCase(),
+            lane,
+            y:       HIT_ZONE_Y - 20,
+            opacity: 1,
+            color:   FEEDBACK_COLORS[result],
+          });
         }
       }
     }
@@ -497,12 +486,6 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
       setSongPhase('paused');
       resumeCountdownRef.current = 0;
       setResumeCountdown(null);
-      // Drain lane presses so they don't fire on resume
-      if (inputRef.current) {
-        for (let lane = 0; lane < LANE_COUNT; lane++) {
-          inputRef.current.consumePress(lane);
-        }
-      }
     } else if (resumeCountdownRef.current === 0) {
       // --- Resume (start 3-2-1 countdown) ---
       resumeCountdownRef.current = performance.now() + COUNTDOWN_S * 1000;

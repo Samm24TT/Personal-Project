@@ -141,6 +141,8 @@ MP3 file → arrayBuffer → decodeAudioData → AudioBuffer
 - Perfect: ±50 ms → 100 base
 - Good: ±120 ms → 50 base
 - Miss: > 120 ms → 0 base, combo reset
+- Presses more than 180 ms (`MISS_WINDOW`) from every note in the lane are
+  ignored: no note used up, no combo reset
 - Combo multiplier: `1 + floor(combo / 10) × 0.5`
 - Accuracy: `(perfect + good) / totalJudged` (shown in score panel)
 
