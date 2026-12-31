@@ -25,6 +25,12 @@
   font-display: swap;
 }
 
+:root {
+  --ink: #1B1F8A;
+  --paper: #E9EEF7;
+  --sun: #FFC629;
+}
+
 *,
 *::before,
 *::after {
@@ -47,4 +53,38 @@ html, body {
 #root {
   width: 100%;
   height: 100%;
+}
+
+/* --- Shared poster parts --- */
+
+.song-title {
+  /* Bold is for system fonts, used for scripts Dela Gothic One lacks.  It has a
+     single weight of its own, so no fake bold is added to it. */
+  font: 700 40px/1.06 "Dela Gothic One", system-ui, sans-serif;
+  font-synthesis: none;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+/* Break only between words; for Japanese, FitTitle.jsx marks where those are */
+.song-title:lang(ja),
+.song-title:lang(ko) { word-break: keep-all; }
+
+.poster-button {
+  padding: 13px 24px;
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 700 18px/1.45 "Familjen Grotesk", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.poster-button--main { background: var(--ink); color: var(--paper); }
+.poster-button:hover { background: var(--sun); color: var(--ink); }
+
+.poster-button:focus-visible,
+.particles-option input:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
 }

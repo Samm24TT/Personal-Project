@@ -1,73 +1,73 @@
 // =============================================================================
 // BeatStrike — Settings Panel
 // =============================================================================
-// Slide-down panel on the start screen for scroll speed and visual effects.
+// Scroll speed and hit particles.  Changes save straight away; the upload
+// screen shows them live in SpeedPreview.
 // =============================================================================
 
+import { useEffect, useRef } from 'react';
 import { saveSettings } from '../engine/settings.js';
 import './SettingsPanel.css';
 
-const SPEED_OPTIONS = [
-  { value: 0.75, label: '0.75x' },
-  { value: 1,    label: '1x' },
-  { value: 1.25, label: '1.25x' },
-  { value: 1.5,  label: '1.5x' },
-];
+const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5];
 
 /**
  * @param {{
  *   settings: { scrollSpeed: number, particles: boolean },
  *   onChange: (settings: { scrollSpeed: number, particles: boolean }) => void,
- *   open: boolean,
  *   onClose: () => void,
  * }} props
  */
-export default function SettingsPanel({ settings, onChange, open, onClose }) {
-  const handleSpeed = (value) => {
-    const next = { ...settings, scrollSpeed: value };
-    saveSettings(next);
-    onChange(next);
-  };
+export default function SettingsPanel({ settings, onChange, onClose }) {
+  const panelRef = useRef(null);
 
-  const handleParticles = () => {
-    const next = { ...settings, particles: !settings.particles };
+  // Start keyboard users on the current speed
+  useEffect(() => {
+    panelRef.current.querySelector('input:checked')?.focus();
+  }, []);
+
+  const update = (change) => {
+    const next = { ...settings, ...change };
     saveSettings(next);
     onChange(next);
   };
 
   return (
-    <div className={`settings-panel${open ? ' settings-panel--open' : ''}`}>
-      <div className="settings-header">
-        <span className="settings-title">⚙ Settings</span>
-        <button className="settings-close" onClick={onClose}>✕</button>
-      </div>
+    <section
+      className="settings"
+      ref={panelRef}
+      aria-labelledby="settings-title"
+      onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
+    >
+      <h2 id="settings-title">Settings</h2>
 
-      {/* Scroll Speed */}
-      <div className="settings-row">
-        <span className="settings-label">Scroll Speed</span>
-        <div className="settings-speed-btns">
-          {SPEED_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              className={`speed-btn${settings.scrollSpeed === opt.value ? ' speed-btn--active' : ''}`}
-              onClick={() => handleSpeed(opt.value)}
-            >
-              {opt.label}
-            </button>
+      <fieldset>
+        <legend>Scroll speed</legend>
+        <div className="speed-options">
+          {SPEED_OPTIONS.map((speed) => (
+            <label key={speed}>
+              <input
+                type="radio"
+                name="scroll-speed"
+                checked={settings.scrollSpeed === speed}
+                onChange={() => update({ scrollSpeed: speed })}
+              />
+              <span>{speed}x</span>
+            </label>
           ))}
         </div>
-      </div>
+      </fieldset>
 
-      {/* Visual Effects */}
-      <div className="settings-row">
-        <span className="settings-label">Hit Particles</span>
-        <button
-          className={`toggle-btn${settings.particles ? ' toggle-btn--on' : ''}`}
-          onClick={handleParticles}
-        >
-          <span className="toggle-knob" />
-        </button>
-      </div>
-    </div>
+      <label className="particles-option">
+        <input
+          type="checkbox"
+          checked={settings.particles}
+          onChange={() => update({ particles: !settings.particles })}
+        />
+        Hit particles
+      </label>
+
+      <button type="button" className="poster-button poster-button--main" onClick={onClose}>Done</button>
+    </section>
   );
 }

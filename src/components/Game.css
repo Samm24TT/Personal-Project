@@ -6,9 +6,9 @@
    Game.jsx sets [data-night] NIGHTFALL_S (0.4s) before the music begins. */
 
 .game-wrapper {
-  --ground: #E9EEF7;      /* paper */
-  --playfield: #1B1F8A;   /* ink blue */
-  --text: #1B1F8A;
+  --ground: var(--paper);
+  --playfield: var(--ink);
+  --text: var(--ink);
   --pad: clamp(18px, 2.6vw, 40px);
 
   position: relative;
@@ -49,7 +49,7 @@
 
 /* Laid out as a normal horizontal box, then turned to read upwards.  Turning
    the box instead of using vertical text keeps every script the right way up. */
-.title-box {
+.spine .title-box {
   position: absolute;
   left: var(--pad);
   top: calc(100cqh - var(--pad));
@@ -58,19 +58,6 @@
   transform: rotate(-90deg);
   transform-origin: 0 0;
 }
-
-.song-title {
-  /* Bold is for system fonts, used for scripts Dela Gothic One lacks.  It has a
-     single weight of its own, so no fake bold is added to it. */
-  font: 700 40px/1.06 "Dela Gothic One", system-ui, sans-serif;
-  font-synthesis: none;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-}
-
-/* Break only between words; for Japanese, SongTitle.jsx marks where those are */
-.song-title:lang(ja),
-.song-title:lang(ko) { word-break: keep-all; }
 
 .spine-art {
   position: absolute;
@@ -150,7 +137,7 @@
   .side-stats dd { font-size: 22px; }
   .side-stats .side-score dd { font-size: min(40px, 100cqi / (var(--chars, 1) * 0.76)); }
   .side-hint { display: none; }
-  .title-box {
+  .spine .title-box {
     top: var(--pad);
     width: calc(100cqw - var(--pad));
     height: calc(100cqh - 2 * var(--pad));

@@ -18,9 +18,14 @@ src/
 │   │                               playback, leaderboard flow
 │   ├── Game.css                    Gameplay layout, light → dark theme,
 │   │                               overlay & leaderboard styles
-│   ├── SongTitle.jsx               Sideways title that fits its space
-│   ├── StartScreen.jsx             Drag-drop / browse MP3 upload
-│   └── StartScreen.css
+│   ├── SongTitle.jsx               Sideways title beside the lanes
+│   ├── StartScreen.jsx / .css      Upload: drop or pick a song, loading,
+│   │                               errors, Play button if sound is blocked
+│   ├── SettingsPanel.jsx / .css    Scroll speed, hit particles
+│   ├── SpeedPreview.jsx            Settings shown live on the playfield
+│   ├── FitTitle.jsx                Title sized to fill its box
+│   ├── LaneShape.jsx               A lane's shape as SVG
+│   └── useSharpCanvas.js           Canvas at the screen's real resolution
 └── engine/
     ├── audioAnalyzer.js            Offline onset detection + BPM
     │                               fallback

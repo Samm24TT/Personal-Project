@@ -1,174 +1,193 @@
 // =============================================================================
 // BeatStrike — Start / Upload Screen
 // =============================================================================
-// Renders before the game begins.  User uploads an MP3, the app analyzes it,
-// and once beats are detected the parent transitions to the Game view.
+// A gig poster waiting for a song.  The player drops or picks a file, the app
+// analyzes it, and the parent moves on to the Game view.
 // =============================================================================
 
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { analyzeAudio } from '../engine/audioAnalyzer.js';
 import { generateBeatmap, resetNoteIds } from '../engine/beatmap.js';
+import FitTitle from './FitTitle.jsx';
+import LaneShape from './LaneShape.jsx';
 import SettingsPanel from './SettingsPanel.jsx';
+import SpeedPreview from './SpeedPreview.jsx';
 import './StartScreen.css';
 
-// ---------------------------------------------------------------------------
-// Component
-// ---------------------------------------------------------------------------
+const isAudioFile = (file) =>
+  file.type.startsWith('audio/') || /\.(mp3|wav|ogg|flac|aac|m4a)$/i.test(file.name);
+
+const hasFiles = (e) => e.dataTransfer?.types.includes('Files');
+
+/** Try to start the sound; false if the browser is waiting for a click. */
+async function soundAllowed(audioCtx) {
+  if (audioCtx.state !== 'running') {
+    // resume() never settles while the browser blocks it, so don't wait for long
+    await Promise.race([audioCtx.resume(), new Promise((done) => setTimeout(done, 300))]);
+  }
+  return audioCtx.state === 'running';
+}
 
 /**
  * @param {{
  *   ensureAudioCtx: () => AudioContext,
- *   onReady: (beatmap: Array, audioBuffer: AudioBuffer) => void,
+ *   onReady: (beatmap: Array, audioBuffer: AudioBuffer, fileName: string) => void,
+ *   settings: { scrollSpeed: number, particles: boolean },
+ *   onSettingsChange: (settings: object) => void,
  * }} props
  */
 export default function StartScreen({ ensureAudioCtx, onReady, settings, onSettingsChange }) {
-  const [status, setStatus] = useState('idle');    // idle | loading | error
+  const [status, setStatus] = useState('idle');    // idle | loading | ready | error
   const [errorMsg, setErrorMsg] = useState('');
   const [fileName, setFileName] = useState('');
+  const [song, setSong] = useState(null);          // analyzed, waiting for a click ('ready')
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const fileRef = useRef(null);
+  const [dragging, setDragging] = useState(false);
+  const inputRef = useRef(null);
+  const settingsBtnRef = useRef(null);
+  const busyRef = useRef(false);
 
-  // --- Process uploaded file -----------------------------------------------
+  // --- Process the chosen file ---------------------------------------------
   const processFile = useCallback(async (file) => {
-    if (!file) return;
+    if (!file || busyRef.current) return;
 
-    // Validate
-    if (!file.type.startsWith('audio/') && !file.name.endsWith('.mp3')) {
+    const fail = (message) => {
+      setErrorMsg(message);
       setStatus('error');
-      setErrorMsg('Please upload an audio file (MP3, WAV, etc.)');
+    };
+
+    setSettingsOpen(false);
+    setFileName(file.name);
+    if (!isAudioFile(file)) {
+      fail(`“${file.name}” isn’t a song. Choose an audio file, such as an MP3 or WAV.`);
       return;
     }
 
-    setFileName(file.name);
+    busyRef.current = true;
     setStatus('loading');
-    setErrorMsg('');
-
     try {
-      // Read file bytes
       const arrayBuffer = await file.arrayBuffer();
-
-      // Create / resume AudioContext on user gesture (browser autoplay policy)
       const audioCtx = ensureAudioCtx();
 
       // Analyze (decode + onset detection)
       const { onsets, audioBuffer } = await analyzeAudio(arrayBuffer, audioCtx);
 
+      // The tempo fallback fills any song longer than about half a second
       if (onsets.length === 0) {
-        setStatus('error');
-        setErrorMsg('No beats detected — try a different song with a clearer rhythm.');
+        fail(`“${file.name}” is too short to play. Choose a longer song.`);
         return;
       }
 
-      // Generate beatmap from onsets
       resetNoteIds();
       const beatmap = generateBeatmap(onsets);
 
-      onReady(beatmap, audioBuffer, file.name);
+      if (await soundAllowed(audioCtx)) {
+        onReady(beatmap, audioBuffer, file.name);
+      } else {
+        setSong({ beatmap, audioBuffer });
+        setStatus('ready');
+      }
     } catch (err) {
       console.error('Audio analysis failed:', err);
-      setStatus('error');
-      setErrorMsg('Could not process the audio file. Make sure it is a valid MP3.');
+      fail(`“${file.name}” can’t be read. It may be damaged or copy-protected. Try another file.`);
+    } finally {
+      busyRef.current = false;
     }
   }, [ensureAudioCtx, onReady]);
 
-  // --- Drag & drop handlers ------------------------------------------------
-  const [dragOver, setDragOver] = useState(false);
+  const handlePlay = () => {
+    ensureAudioCtx(); // this click is what lets the sound start
+    onReady(song.beatmap, song.audioBuffer, fileName);
+  };
 
-  const onDragOver = useCallback((e) => {
-    e.preventDefault();
-    setDragOver(true);
-  }, []);
-
-  const onDragLeave = useCallback((e) => {
-    e.preventDefault();
-    setDragOver(false);
-  }, []);
-
-  const onDrop = useCallback((e) => {
-    e.preventDefault();
-    setDragOver(false);
-    const file = e.dataTransfer.files[0];
-    processFile(file);
+  // --- Drop a file anywhere on the page --------------------------------------
+  useEffect(() => {
+    const onDragOver = (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault(); // without this the browser opens the file instead
+      setDragging(true);
+    };
+    const onDragLeave = (e) => {
+      if (!e.relatedTarget) setDragging(false); // left the window
+    };
+    const onDrop = (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      setDragging(false);
+      processFile(e.dataTransfer.files[0]);
+    };
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('dragleave', onDragLeave);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragover', onDragOver);
+      window.removeEventListener('dragleave', onDragLeave);
+      window.removeEventListener('drop', onDrop);
+    };
   }, [processFile]);
 
-  const onFileChange = useCallback((e) => {
+  const onFileChange = (e) => {
     const file = e.target.files[0];
+    e.target.value = ''; // so choosing the same file again still counts
     processFile(file);
-    // Reset so re-uploading the same file triggers onChange
-    e.target.value = '';
-  }, [processFile]);
+  };
+
+  const chooseSong = () => inputRef.current.click();
+
+  const closeSettings = useCallback(() => {
+    setSettingsOpen(false);
+    // The Settings button returns on the next render
+    requestAnimationFrame(() => settingsBtnRef.current?.focus());
+  }, []);
 
   // --- Render ---------------------------------------------------------------
+  const hasTitle = status === 'loading' || status === 'ready';
+
   return (
-    <div className="start-screen">
-      <div className="start-card">
-        <div className="start-header">
-          <div>
-            <h1 className="start-title">BeatStrike</h1>
-            <p className="start-subtitle">Upload an MP3 and play along</p>
-          </div>
-          <button
-            className={`gear-btn${settingsOpen ? ' gear-btn--active' : ''}`}
-            onClick={() => setSettingsOpen(!settingsOpen)}
-            title="Settings"
-          >
-            ⚙
-          </button>
-        </div>
+    <main className="start-screen" data-status={status} data-dragging={dragging || undefined}>
+      <input ref={inputRef} type="file" accept="audio/*,.mp3,.wav,.ogg,.flac" hidden onChange={onFileChange} />
 
-        <SettingsPanel
-          settings={settings}
-          onChange={onSettingsChange}
-          open={settingsOpen}
-          onClose={() => setSettingsOpen(false)}
-        />
+      <div className="start-words">
+        {hasTitle
+          ? <FitTitle fileName={fileName} />
+          : <h1 className="brand"><span>Beat</span><span>Strike</span></h1>}
 
-        {/* Drop zone  */}
-        {status !== 'loading' && (
-          <label
-            className={`drop-zone${dragOver ? ' drop-zone--active' : ''}`}
-            onDragOver={onDragOver}
-            onDragLeave={onDragLeave}
-            onDrop={onDrop}
-          >
-            <input
-              ref={fileRef}
-              type="file"
-              accept="audio/*,.mp3,.wav,.ogg,.flac"
-              className="drop-zone__input"
-              onChange={onFileChange}
-            />
-            <div className="drop-zone__icon">♪</div>
-            <p className="drop-zone__text">
-              {fileName
-                ? `Loaded: ${fileName}`
-                : 'Drop an MP3 here or click to browse'}
-            </p>
-          </label>
-        )}
+        {settingsOpen ? (
+          <SettingsPanel settings={settings} onChange={onSettingsChange} onClose={closeSettings} />
+        ) : (
+          <div className="start-actions">
+            {status === 'idle' && (
+              <p>{dragging
+                ? 'Let go to play this song.'
+                : 'Drop an MP3 anywhere on this page. We find the beats, then you play them.'}
+              </p>
+            )}
+            {status === 'loading' && <p role="status">Finding the beats…</p>}
+            {status === 'ready' && <p role="status">Your song is ready.</p>}
+            {status === 'error' && <p role="alert" className="start-error">{errorMsg}</p>}
 
-        {/* Loading */}
-        {status === 'loading' && (
-          <div className="loading-box">
-            <div className="spinner" />
-            <p className="loading-text">Analyzing beats…</p>
-            <p className="loading-file">{fileName}</p>
-          </div>
-        )}
-
-        {/* Error */}
-        {status === 'error' && (
-          <div className="error-box">
-            <p className="error-text">{errorMsg}</p>
-            <button
-              className="error-retry"
-              onClick={() => setStatus('idle')}
-            >
-              Try again
-            </button>
+            {status !== 'loading' && (
+              <div className="start-buttons">
+                {status === 'ready' ? (
+                  <button type="button" className="poster-button poster-button--main" onClick={handlePlay} autoFocus>Play</button>
+                ) : (
+                  <button type="button" className="poster-button poster-button--main" onClick={chooseSong}>
+                    {status === 'error' ? 'Choose another song' : 'Choose a song'}
+                  </button>
+                )}
+                <button type="button" className="poster-button" ref={settingsBtnRef} onClick={() => setSettingsOpen(true)}>Settings</button>
+              </div>
+            )}
+            {status === 'idle' && <p className="start-note">Your song stays on this computer.</p>}
           </div>
         )}
       </div>
-    </div>
+
+      <div className="start-art">
+        {settingsOpen
+          ? <SpeedPreview settings={settings} />
+          : [0, 1, 2, 3].map((lane) => <LaneShape key={lane} lane={lane} showKey className={`art-shape art-shape--${lane}`} />)}
+      </div>
+    </main>
   );
 }

@@ -23,6 +23,7 @@ import { findHittableNote, judgeHit, judgeMiss } from '../engine/scoring.js';
 import { saveEntry, getTopN, isTopScore } from '../engine/leaderboard.js';
 import { createVisualizer, getFrequencyData } from '../engine/audioVisualizer.js';
 import SongTitle from './SongTitle.jsx';
+import { useSharpCanvas } from './useSharpCanvas.js';
 import './Game.css';
 
 // ---------------------------------------------------------------------------
@@ -70,6 +71,7 @@ function setText(el, text) {
  */
 export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onReplay, onHome, settings }) {
   const canvasRef = useRef(null);
+  useSharpCanvas(canvasRef);
   const wrapperRef = useRef(null);
   // Score, combo, accuracy and progress are written straight to the page from
   // the game loop, to avoid React re-renders at 60fps
@@ -482,18 +484,6 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [songPhase, togglePause]);
-
-  // Match the canvas to the screen's real pixels so shapes and text stay sharp
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const observer = new ResizeObserver(() => {
-      const scale = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(canvas.clientWidth * scale);
-      canvas.height = Math.round(canvas.clientHeight * scale);
-    });
-    observer.observe(canvas);
-    return () => observer.disconnect();
-  }, []);
 
   // -------------------------------------------------------------------------
   // Mount / Unmount
