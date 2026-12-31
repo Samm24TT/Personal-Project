@@ -2,45 +2,168 @@
    BeatStrike — Game Component Styles
    ========================================================================== */
 
+/* The gig poster: light while the countdown runs, dark once the song starts.
+   Game.jsx sets [data-night] NIGHTFALL_S (0.4s) before the music begins. */
+
 .game-wrapper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 100svh;
-  gap: 20px;
-  background: #0d0d14;
+  --ground: #E9EEF7;      /* paper */
+  --playfield: #1B1F8A;   /* ink blue */
+  --text: #1B1F8A;
+  --pad: clamp(18px, 2.6vw, 40px);
+
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) auto minmax(270px, 1fr);
+  height: 100svh;
+  background: var(--ground);
+  color: var(--text);
+}
+
+.game-wrapper[data-night] {
+  --ground: #0B0C33;
+  --playfield: #14175C;
+  --text: #D9DFEE;
+}
+
+.game-wrapper,
+.game-canvas,
+.progress-track,
+.progress-fill {
+  transition: background-color 0.4s ease-out, color 0.4s ease-out, border-color 0.4s ease-out;
 }
 
 .game-canvas {
   display: block;
-  border-radius: 12px;
-  box-shadow:
-    0 0 60px rgba(100, 100, 255, 0.12),
-    0 0 120px rgba(100, 100, 255, 0.06);
-  max-width: 100vw;
-  max-height: 100svh;
+  height: 100svh;
   aspect-ratio: 480 / 720;
+  background: var(--playfield);
 }
 
-.game-hint {
-  margin: 0;
-  color: #555566;
-  font-family: system-ui, sans-serif;
-  font-size: 14px;
-  letter-spacing: 1px;
+/* --- Sideways title --- */
+
+.spine {
+  container-type: size;
+  position: relative;
+  overflow: hidden;
 }
 
-.game-hint kbd {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 4px;
-  border: 1px solid #2e3040;
-  background: #1a1a2e;
-  color: #999;
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 13px;
+/* Laid out as a normal horizontal box, then turned to read upwards.  Turning
+   the box instead of using vertical text keeps every script the right way up. */
+.title-box {
+  position: absolute;
+  left: var(--pad);
+  top: calc(100cqh - var(--pad));
+  width: calc(100cqh - 2 * var(--pad));
+  height: calc(100cqw - 2 * var(--pad));
+  transform: rotate(-90deg);
+  transform-origin: 0 0;
+}
+
+.song-title {
+  /* Bold is for system fonts, used for scripts Dela Gothic One lacks.  It has a
+     single weight of its own, so no fake bold is added to it. */
+  font: 700 40px/1.06 "Dela Gothic One", system-ui, sans-serif;
+  font-synthesis: none;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+/* Break only between words; for Japanese, SongTitle.jsx marks where those are */
+.song-title:lang(ja),
+.song-title:lang(ko) { word-break: keep-all; }
+
+.spine-art {
+  position: absolute;
+  width: 150%;
+  left: -58%;
+  bottom: -14%;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 3;
+  transition: fill-opacity 0.4s ease-out;
+}
+
+/* Solid ink by day, an outline at night so the screen gives off less light */
+.game-wrapper[data-night] .spine-art { fill-opacity: 0; }
+
+/* --- Numbers --- */
+
+.side {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 22px;
+  min-width: 0;
+  padding: var(--pad);
+  font: 500 18px/1.45 "Familjen Grotesk", system-ui, sans-serif;
+}
+
+.side-stats { display: grid; gap: 18px; }
+
+.side-stats dd {
+  font: 400 34px/1.1 "Dela Gothic One", system-ui, sans-serif;
+}
+
+/* --chars is the score's length, so a seven-figure score still fits */
+.side-stats .side-score dd {
+  font-size: min(76px, 100cqi / (var(--chars, 1) * 0.76));
+  line-height: 1.05;
+}
+
+.progress {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-track { height: 12px; border: 3px solid var(--text); }
+
+.progress-fill {
+  height: 100%;
+  background: var(--text);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.side-hint strong { font-weight: 700; }
+
+/* --- Narrow or tall windows: title and numbers above the lanes --- */
+
+@media (max-width: 960px), (max-aspect-ratio: 5 / 4) {
+  .game-wrapper {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    --head: clamp(150px, 26svh, 230px);
+    grid-template-rows: var(--head) minmax(0, 1fr);
+  }
+  .game-canvas {
+    grid-area: 2 / 1 / 3 / 3;
+    justify-self: center;
+    width: min(100vw, (100svh - var(--head)) * 2 / 3);
+    height: auto;
+  }
+  .side { grid-area: 1 / 2; gap: 8px; padding: 14px var(--pad); font-size: 15px; }
+  .side-stats { grid-template-columns: auto 1fr; gap: 4px 20px; }
+  .side-stats .side-score { grid-column: 1 / -1; }
+  .side-stats dd { font-size: 22px; }
+  .side-stats .side-score dd { font-size: min(40px, 100cqi / (var(--chars, 1) * 0.76)); }
+  .side-hint { display: none; }
+  .title-box {
+    top: var(--pad);
+    width: calc(100cqw - var(--pad));
+    height: calc(100cqh - 2 * var(--pad));
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-wrapper,
+  .game-canvas,
+  .progress-track,
+  .progress-fill,
+  .spine-art { transition: none; }
 }
 
 /* --- Song-done / Name-entry / Leaderboard overlay --- */
@@ -56,7 +179,6 @@
   background: rgba(13, 13, 20, 0.90);
   backdrop-filter: blur(8px);
   z-index: 10;
-  border-radius: 12px;
 }
 
 .song-done-score {
@@ -145,36 +267,6 @@
 
 .song-done-btn:hover {
   background: rgba(77, 150, 255, 0.25);
-}
-
-/* --- Countdown overlay (HTML, always crisp) --- */
-
-.countdown-overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: rgba(13, 13, 20, 0.5);
-  border-radius: 12px;
-  z-index: 10;
-  pointer-events: none;
-}
-
-.countdown-number {
-  font-family: system-ui, 'Segoe UI', sans-serif;
-  font-size: 96px;
-  font-weight: 800;
-  line-height: 1;
-  text-shadow: 0 0 30px currentColor, 0 0 60px currentColor;
-}
-
-.countdown-sub {
-  margin-top: 12px;
-  font-family: system-ui, sans-serif;
-  font-size: 14px;
-  color: #555566;
 }
 
 /* --- Pause overlay --- */

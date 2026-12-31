@@ -2,6 +2,29 @@
    BeatStrike — Global Styles
    ========================================================================== */
 
+/* Self-hosted, SIL Open Font License (see src/assets/fonts).  The browser only
+   downloads the large Japanese file when a title contains Japanese. */
+@font-face {
+  font-family: "Dela Gothic One";
+  src: url("./assets/fonts/dela-gothic-one.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0000-058F, U+1E00-1FFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Dela Gothic One";
+  src: url("./assets/fonts/dela-gothic-one-japanese.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+3000-30FF, U+31F0-31FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+}
+
+@font-face {
+  font-family: "Familjen Grotesk";
+  src: url("./assets/fonts/familjen-grotesk.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
 *,
 *::before,
 *::after {

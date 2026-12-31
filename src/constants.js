@@ -10,23 +10,18 @@ export const CANVAS_H = 720;
 // Four lanes, each mapped to a keyboard key.
 // Index 0 = leftmost lane, index 3 = rightmost lane.
 export const LANES = [
-  { key: 'd', label: 'D', color: '#ff6b6b' },   // Red
-  { key: 'f', label: 'F', color: '#ffd93d' },   // Yellow
-  { key: 'j', label: 'J', color: '#6bcb77' },   // Green
-  { key: 'k', label: 'K', color: '#4d96ff' },   // Blue
+  { key: 'd', label: 'D', color: '#FF4F8B' },   // Pink
+  { key: 'f', label: 'F', color: '#FFC629' },   // Sunflower
+  { key: 'j', label: 'J', color: '#00A99D' },   // Teal
+  { key: 'k', label: 'K', color: '#E9EEF7' },   // Paper
 ];
 
 export const LANE_COUNT = LANES.length;
 
-// Lane geometry (computed from canvas width)
-export const LANE_PADDING = 16;       // px on left/right of the lane area
-export const LANE_GAP = 4;            // px between lanes
-export const HIT_ZONE_Y = 620;        // y-position of the hit zone (px from top)
-export const HIT_ZONE_HEIGHT = 12;    // thickness of the hit-zone bar
-export const NOTE_RADIUS = 22;        // radius of a falling note circle
-export const NOTE_W = 72;             // width of rounded-rect note
-export const NOTE_H = 22;             // height of rounded-rect note
-export const NOTE_R = 8;              // corner radius of rounded-rect note
+// --- Hit line -----------------------------------------------------------------
+export const HIT_ZONE_Y = 620;        // y-position notes reach at their target time
+export const HIT_LINE_THICKNESS = 4;  // drawn centred on HIT_ZONE_Y
+export const NOTE_SIZE = 78;          // notes and their targets share one size
 
 // --- Timing Windows (ms) ------------------------------------------------------
 export const PERFECT_WINDOW = 50;
@@ -51,17 +46,10 @@ export const COUNTDOWN_S = 3;
 // Pixels per second the notes scroll down the screen.
 export const SCROLL_SPEED = 400;
 
-// --- Score Panel (glassmorphism card on left side) ---------------------------
-export const PANEL_X = 8;
-export const PANEL_Y = 88;
-export const PANEL_W = 130;
-export const PANEL_H = 148;
-export const PANEL_R = 10;           // corner radius
-
 // --- Audio Visualization -------------------------------------------------------
-export const VIS_BAR_COUNT = 64;        // number of frequency bars
+export const VIS_BAR_COUNT = 20;        // number of frequency bars
 export const VIS_MAX_HEIGHT = 200;      // max bar height in px
-export const VIS_OPACITY = 0.15;        // background opacity (subtle)
+export const VIS_OPACITY = 0.07;        // background opacity (subtle)
 export const VIS_SMOOTHING = 0.82;      // AnalyserNode smoothingTimeConstant
 export const VIS_FFT_SIZE = 256;        // FFT size (gives 128 frequency bins)
 
@@ -73,17 +61,17 @@ export const PARTICLE_SPREAD = 140;     // degrees of angular spread
 export const PARTICLE_GRAVITY = 0.08;   // downward acceleration (px/frame²)
 export const PARTICLE_LIFE_MIN = 25;    // min lifetime (frames)
 export const PARTICLE_LIFE_MAX = 45;    // max lifetime (frames)
-export const PARTICLE_SIZE_MIN = 2;     // min radius (px)
-export const PARTICLE_SIZE_MAX = 4;     // max radius (px)
+export const PARTICLE_SIZE_MIN = 8;     // min width (px)
+export const PARTICLE_SIZE_MAX = 15;    // max width (px)
 export const PARTICLE_MAX_COUNT = 200;  // cap on active particles
 
-// --- Colours (dark theme) -----------------------------------------------------
+// --- Look ---------------------------------------------------------------------
+// Page colours live in Game.css; these are the ones drawn on the canvas.
 export const COLORS = {
-  bg:        '#0d0d14',
-  laneBg:    '#14141f',
-  laneLine:  '#1e1e30',
-  hitZone:   'rgba(255, 255, 255, 0.25)',
-  hitZoneGlow: 'rgba(255, 255, 255, 0.08)',
-  text:      '#ffffff',
-  textDim:   '#555566',
+  paper: '#E9EEF7',
 };
+export const DISPLAY_FONT = '"Dela Gothic One", system-ui, sans-serif';
+
+// The light poster turns dark this long before the first beat of audio, so the
+// change is over by the time the song starts.  Matches the CSS transition.
+export const NIGHTFALL_S = 0.4;

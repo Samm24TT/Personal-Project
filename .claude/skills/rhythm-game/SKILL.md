@@ -16,7 +16,9 @@ src/
 ├── components/
 │   ├── Game.jsx                    Canvas, rAF loop, input, audio
 │   │                               playback, leaderboard flow
-│   ├── Game.css                    Overlay & leaderboard styles
+│   ├── Game.css                    Gameplay layout, light → dark theme,
+│   │                               overlay & leaderboard styles
+│   ├── SongTitle.jsx               Sideways title that fits its space
 │   ├── StartScreen.jsx             Drag-drop / browse MP3 upload
 │   └── StartScreen.css
 └── engine/
@@ -25,6 +27,8 @@ src/
     ├── beatmap.js                  Round-robin lane distribution
     │                               with same-lane gap enforcement
     ├── renderer.js                 All canvas drawing functions
+    ├── shapes.js                   One note shape per lane
+    ├── title.js                    Filename → display title
     ├── input.js                    Keyboard manager (consume-on-read
     │                               pattern for D/F/J/K)
     ├── scoring.js                  Hit judgement + combo multiplier
@@ -69,29 +73,33 @@ src/
 ### Draw order (must match this)
 
 ```
-drawLanes          — background + lane strips + key-press flash overlay
-drawHitZone        — hit bar + expanding hit-effect rings
-drawLaneLabels     — D/F/J/K circles at top of each lane
-drawSongTitle      — filename (centered top, auto-truncated)
-drawNotes          — active notes (rounded rects with glow)
-drawFeedback       — PERFECT/GOOD/MISS text (large, per-lane, glowing)
-drawCombo          — big centered counter above hit zone (≥ 10x only)
-drawScorePanel     — glassmorphism card upper-left (score, combo, accuracy)
-drawProgressBar    — bottom bar with lane-colour gradient + time labels
+drawVisualization  — frequency bars rising from the bottom
+drawLanes          — key-press flashes + lines between lanes
+drawHitLine        — hit line + one hollow target per lane
+drawHitEffects     — outlines expanding from a target after a hit
+drawParticles      — small lane shapes thrown up by a hit
+drawNote           — active notes (one shape and colour per lane)
+drawKeyLabels      — D/F/J/K under the targets
+drawFeedback       — Perfect/Good/Miss above the targets
+drawCountdown      — 3-2-1, before the song and when resuming
 ```
 
-- Canvas is fully cleared via `drawLanes` each frame (fills background).
-- `drawCountdown` is a **separate path** called only during the
-  countdown phase — it renders the 3-2-1-GO overlay on top of a
-  semi-transparent backdrop.
+- **Hit point**: a note's `y` is its centre and equals `HIT_ZONE_Y` at its
+  target time. The hit line is centred on `HIT_ZONE_Y`, and notes and targets
+  share one size and path, so a note fills its target exactly. Keep it so.
+- The canvas is transparent (`clearRect` each frame); CSS paints and fades
+  the background. Draw in 480 × 720 units: Game.jsx scales to real pixels.
+- Title, score, combo, accuracy and progress are HTML. The game loop writes
+  them through refs, never React state.
+- Light → dark: the loop sets `data-night` on the wrapper `NIGHTFALL_S`
+  before the audio starts. The colours are in `Game.css`.
 
 ### Visual effects lifecycle
 
 - **Lane flash**: set to 1 on keypress, decays 0.12 per frame.
-- **Hit rings**: spawned on Perfect/Good, expand 2.5 px/frame, fade
+- **Hit outlines**: spawned on Perfect/Good, grow 5 px/frame, fade
   0.035 opacity/frame, removed when opacity ≤ 0.
-- **Feedback text**: fades over 700 ms, floats upward.
-- **Score delta**: "+N" pop-up inside score panel, fades over 800 ms.
+- **Feedback text**: one per lane, fades over 700 ms, floats upward.
 
 ## Beat Detection Pipeline
 

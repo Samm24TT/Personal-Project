@@ -14,13 +14,15 @@ import {
   LANE_COUNT,
   MISS_WINDOW,
   COUNTDOWN_S,
-  NOTE_RADIUS,
+  NOTE_SIZE,
+  NIGHTFALL_S,
 } from '../constants.js';
-import { drawFrame, drawCountdown, spawnParticles, updateParticles } from '../engine/renderer.js';
+import { drawFrame, spawnParticles, updateParticles } from '../engine/renderer.js';
 import { setupKeyboard } from '../engine/input.js';
-import { findHittableNote, judgeHit, judgeMiss, FEEDBACK_COLORS } from '../engine/scoring.js';
+import { findHittableNote, judgeHit, judgeMiss } from '../engine/scoring.js';
 import { saveEntry, getTopN, isTopScore } from '../engine/leaderboard.js';
 import { createVisualizer, getFrequencyData } from '../engine/audioVisualizer.js';
+import SongTitle from './SongTitle.jsx';
 import './Game.css';
 
 // ---------------------------------------------------------------------------
@@ -33,6 +35,24 @@ const getTravelMs = (settings) => (HIT_ZONE_Y / getSpeed(settings)) * 1000;
 
 /** How long feedback text lives (ms). */
 const FEEDBACK_DURATION_MS = 700;
+const FRAME_MS = 16;
+
+/** Show a judgement above a lane's target, replacing any older one there. */
+function showFeedback(state, lane, text) {
+  state.feedback = state.feedback.filter((fb) => fb.lane !== lane);
+  state.feedback.push({ text, lane, y: HIT_ZONE_Y - 66, opacity: 1 });
+}
+
+/** Format seconds as M:SS. */
+function formatTime(s) {
+  const whole = Math.max(0, Math.floor(s));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}
+
+/** Update an element's text only when it changed. */
+function setText(el, text) {
+  if (el && el.textContent !== text) el.textContent = text;
+}
 
 // ---------------------------------------------------------------------------
 // Component
@@ -50,6 +70,14 @@ const FEEDBACK_DURATION_MS = 700;
  */
 export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onReplay, onHome, settings }) {
   const canvasRef = useRef(null);
+  const wrapperRef = useRef(null);
+  // Score, combo, accuracy and progress are written straight to the page from
+  // the game loop, to avoid React re-renders at 60fps
+  const scoreRef = useRef(null);
+  const comboRef = useRef(null);
+  const accuracyRef = useRef(null);
+  const timeRef = useRef(null);
+  const progressRef = useRef(null);
   const rafRef = useRef(null);
   const inputRef = useRef(null);
   const sourceRef = useRef(null);           // AudioBufferSourceNode
@@ -61,7 +89,6 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
   const [songPhase, setSongPhase] = useState('playing');
   const pausedRef = useRef(false);   // for use inside the rAF loop
   const resumeCountdownRef = useRef(0); // performance.now() target when countdown ends (0 = inactive)
-  const [resumeCountdown, setResumeCountdown] = useState(null); // { text, color } for HTML overlay
   const [playerName, setPlayerName] = useState('');
   const [leaderboard, setLeaderboard] = useState([]);
   const [finalStats, setFinalStats] = useState(null); // snapshot of game state at song end
@@ -77,15 +104,12 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
     score: 0,
     combo: 0,
     maxCombo: 0,
-    prevScore: 0,           // previous frame score (for delta animation)
-    scoreDelta: 0,          // points just earned (for pop-up)
-    scoreDeltaAge: 0,       // ms since scoreDelta appeared
     totalJudged: 0,         // total notes resolved (hit + auto-miss)
     totalPerfect: 0,
     totalGood: 0,
     laneFlashes: [0, 0, 0, 0],  // opacity per lane, decays each frame
-    hitEffects: [],         // { lane, radius, opacity } — expanding rings
-    particles: [],          // { x, y, vx, vy, life, color, size } — hit burst
+    hitEffects: [],         // { lane, size, opacity } — expanding outlines
+    particles: [],          // { lane, x, y, vx, vy, life, size } — hit burst
   });
 
   // -------------------------------------------------------------------------
@@ -110,9 +134,6 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
     state.score = 0;
     state.combo = 0;
     state.maxCombo = 0;
-    state.prevScore = 0;
-    state.scoreDelta = 0;
-    state.scoreDeltaAge = 0;
     state.totalJudged = 0;
     state.totalPerfect = 0;
     state.totalGood = 0;
@@ -189,53 +210,55 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
     const state = stateRef.current;
     const input = inputRef.current;
 
+    // Draw the playfield and the numbers beside it
+    const render = (songTimeS, { freqData = null, countdownS = 0 } = {}) => {
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(canvas.width / CANVAS_W, 0, 0, canvas.height / CANVAS_H, 0, 0);
+      drawFrame(ctx, {
+        notes:       notesRef.current,
+        feedback:    state.feedback,
+        laneFlashes: state.laneFlashes,
+        hitEffects:  state.hitEffects,
+        particles:   state.particles,
+        freqData,
+        countdownS,
+      });
+
+      const scoreText = state.score.toLocaleString('en');
+      setText(scoreRef.current, scoreText);
+      scoreRef.current?.style.setProperty('--chars', scoreText.length);
+      setText(comboRef.current, String(state.combo));
+      setText(accuracyRef.current, state.totalJudged > 0
+        ? `${Math.round(((state.totalPerfect + state.totalGood) / state.totalJudged) * 100)}%`
+        : '–');
+      setText(timeRef.current, formatTime(songTimeS));
+      const progress = Math.min(1, Math.max(0, songTimeS / audioBuffer.duration));
+      progressRef.current?.style.setProperty('transform', `scaleX(${progress})`);
+
+      // The light poster turns dark as the song starts
+      wrapperRef.current?.toggleAttribute('data-night', songTimeS >= -NIGHTFALL_S);
+    };
+
     // --- Paused: freeze everything, just keep the rAF loop alive ---
     if (pausedRef.current) {
-      // --- Resume countdown (3-2-1-GO) ---
+      // --- Resume countdown (3-2-1) ---
+      let remaining = 0; // seconds left
       if (resumeCountdownRef.current > 0) {
-        const now = performance.now();
-        const remaining = (resumeCountdownRef.current - now) / 1000; // seconds left
+        remaining = (resumeCountdownRef.current - performance.now()) / 1000;
 
         if (remaining <= 0) {
           // Countdown done — actually resume audio
           resumeCountdownRef.current = 0;
           pausedRef.current = false;
-          setResumeCountdown(null);
           // Discard keys pressed while paused so they don't count as hits
           input?.clearPresses();
           audioCtx.resume();
           setSongPhase('playing');
-        } else {
-          // Draw frozen game state so player can see where notes are
-          const ctx = canvas.getContext('2d');
-          drawFrame(ctx, {
-            notes:      notesRef.current,
-            feedback:   state.feedback,
-            score:      state.score,
-            combo:      state.combo,
-            scoreDelta: state.scoreDelta,
-            scoreDeltaAge: state.scoreDeltaAge,
-            accuracy: state.totalJudged > 0
-              ? (state.totalPerfect + state.totalGood) / state.totalJudged
-              : 0,
-            laneFlashes: state.laneFlashes,
-            hitEffects: state.hitEffects,
-            particles: state.particles,
-            songTitle,
-            songTimeS: audioCtx.currentTime - startOffsetRef.current,
-            duration: audioBuffer.duration,
-            freqData: null,
-          });
-
-          // Update countdown text state for HTML overlay
-          let text, color;
-          if (remaining > 2)      { text = '3'; color = '#ff6b6b'; }
-          else if (remaining > 1) { text = '2'; color = '#ffd93d'; }
-          else if (remaining > 0) { text = '1'; color = '#6bcb77'; }
-          else                    { text = 'GO!'; color = '#4d96ff'; }
-          setResumeCountdown({ text, color });
         }
       }
+
+      // Keep the frozen notes on screen so the player can see where they are
+      render(audioCtx.currentTime - startOffsetRef.current, { countdownS: remaining });
 
       rafRef.current = requestAnimationFrame(loopRef.current);
       return;
@@ -254,8 +277,7 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
       // register as hits the moment gameplay begins.
       input?.clearPresses();
 
-      const ctx = canvas.getContext('2d');
-      drawCountdown(ctx, songTimeS);
+      render(songTimeS, { countdownS: -songTimeS });
 
       rafRef.current = requestAnimationFrame(loopRef.current);
       return;
@@ -312,13 +334,7 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
         state.combo = result.combo;
         state.score += result.points;
         state.totalJudged++;
-        state.feedback.push({
-          text:    'MISS',
-          lane:    note.lane,
-          y:       HIT_ZONE_Y,
-          opacity: 1,
-          color:   FEEDBACK_COLORS.miss,
-        });
+        showFeedback(state, note.lane, 'Miss');
       }
     }
 
@@ -346,12 +362,8 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
           if (combo > state.maxCombo) state.maxCombo = combo;
 
           if (result !== 'miss') {
-            // Hit effect ring
-            state.hitEffects.push({
-              lane,
-              radius: NOTE_RADIUS * 0.6,
-              opacity: 0.9,
-            });
+            // Outline that expands from the target
+            state.hitEffects.push({ lane, size: NOTE_SIZE, opacity: 0.9 });
 
             // Burst particles (if enabled)
             if (settings?.particles !== false) {
@@ -359,29 +371,13 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
             }
           }
 
-          state.feedback.push({
-            text:    result.toUpperCase(),
-            lane,
-            y:       HIT_ZONE_Y - 20,
-            opacity: 1,
-            color:   FEEDBACK_COLORS[result],
-          });
+          showFeedback(state, lane, { perfect: 'Perfect', good: 'Good', miss: 'Miss' }[result]);
         }
       }
     }
 
     // --- Cull stale notes ---
     notesRef.current = notesRef.current.filter((n) => !n.hit || n.active);
-
-    // --- Score delta (for pop-up animation) ---
-    const FRAME_MS = 16;
-    if (state.score !== state.prevScore) {
-      state.scoreDelta = state.score - state.prevScore;
-      state.scoreDeltaAge = 0;
-      state.prevScore = state.score;
-    } else {
-      state.scoreDeltaAge += FRAME_MS;
-    }
 
     // --- Age lane flashes ---
     const FLASH_DECAY = 0.12; // opacity lost per frame
@@ -392,7 +388,7 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
     // --- Age hit effects ---
     for (const fx of state.hitEffects) {
       // eslint-disable-next-line react-hooks/immutability -- game loop mutates effects at 60fps; new objects would cause GC pressure
-      fx.radius += 2.5;          // expand outward
+      fx.size += 5;              // expand outward
       fx.opacity -= 0.035;       // fade out
     }
     state.hitEffects = state.hitEffects.filter((fx) => fx.opacity > 0);
@@ -408,39 +404,11 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
     state.feedback = state.feedback.filter((fb) => fb.opacity > 0);
 
     // --- Draw ---
-    const ctx = canvas.getContext('2d');
-    const accuracy = state.totalJudged > 0
-      ? (state.totalPerfect + state.totalGood) / state.totalJudged
-      : 0;
-
-    // Grab real-time frequency data for visualization
-    let freqData = null;
-    if (visualizerRef.current) {
-      freqData = getFrequencyData(
-        visualizerRef.current.analyser,
-        visualizerRef.current.dataArray,
-      );
-    }
-
-    drawFrame(ctx, {
-      notes:      notesRef.current,
-      feedback:   state.feedback,
-      score:      state.score,
-      combo:      state.combo,
-      scoreDelta: state.scoreDelta,
-      scoreDeltaAge: state.scoreDeltaAge,
-      accuracy,
-      laneFlashes: state.laneFlashes,
-      hitEffects: state.hitEffects,
-      particles: state.particles,
-      songTitle,
-      songTimeS,
-      duration: audioBuffer.duration,
-      freqData,
-    });
+    const viz = visualizerRef.current;
+    render(songTimeS, { freqData: viz && getFrequencyData(viz.analyser, viz.dataArray) });
 
     rafRef.current = requestAnimationFrame(loopRef.current);
-  }, [audioCtx, audioBuffer, songTitle, settings]);
+  }, [audioCtx, audioBuffer, settings]);
 
   // Keep loopRef in sync so the rAF self-reference works.
   // Updated via effect to avoid ref-write-during-render.
@@ -485,7 +453,6 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
       audioCtx.suspend();
       setSongPhase('paused');
       resumeCountdownRef.current = 0;
-      setResumeCountdown(null);
     } else if (resumeCountdownRef.current === 0) {
       // --- Resume (start 3-2-1 countdown) ---
       resumeCountdownRef.current = performance.now() + COUNTDOWN_S * 1000;
@@ -515,6 +482,18 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [songPhase, togglePause]);
+
+  // Match the canvas to the screen's real pixels so shapes and text stay sharp
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const observer = new ResizeObserver(() => {
+      const scale = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(canvas.clientWidth * scale);
+      canvas.height = Math.round(canvas.clientHeight * scale);
+    });
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, []);
 
   // -------------------------------------------------------------------------
   // Mount / Unmount
@@ -546,13 +525,30 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
     : 0;
 
   return (
-    <div className="game-wrapper">
+    <div className="game-wrapper" ref={wrapperRef}>
+      <SongTitle fileName={songTitle} />
+
       <canvas
         ref={canvasRef}
         className="game-canvas"
         width={CANVAS_W}
         height={CANVAS_H}
       />
+
+      {/* The game loop fills in the numbers */}
+      <div className="side">
+        <dl className="side-stats">
+          <div className="side-score"><dt>Score</dt><dd ref={scoreRef} /></div>
+          <div><dt>Combo</dt><dd ref={comboRef} /></div>
+          <div><dt>Accuracy</dt><dd ref={accuracyRef} /></div>
+        </dl>
+        <div className="progress">
+          <span ref={timeRef} />
+          <div className="progress-track"><div className="progress-fill" ref={progressRef} /></div>
+          <span>{formatTime(audioBuffer.duration)}</span>
+        </div>
+        <p className="side-hint"><strong>Space</strong> to pause</p>
+      </div>
 
       {/* Pause overlay */}
       {songPhase === 'paused' && (
@@ -570,19 +566,6 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
             </button>
           </div>
           <p className="pause-hint">Press <kbd>Space</kbd> to resume</p>
-        </div>
-      )}
-
-      {/* Resume countdown — crisp HTML text on top of canvas */}
-      {songPhase === 'resuming' && resumeCountdown && (
-        <div className="countdown-overlay">
-          <span
-            className="countdown-number"
-            style={{ color: resumeCountdown.color }}
-          >
-            {resumeCountdown.text}
-          </span>
-          <span className="countdown-sub">Get ready…</span>
         </div>
       )}
 
@@ -658,12 +641,6 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
         </div>
       )}
 
-      {/* Keyboard hint — only during gameplay */}
-      {songPhase === 'playing' && (
-        <p className="game-hint">
-          <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd> to play &nbsp;·&nbsp; <kbd>Space</kbd> to pause
-        </p>
-      )}
     </div>
   );
 }
