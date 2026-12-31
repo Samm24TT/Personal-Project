@@ -1,6 +1,6 @@
 # 🎵 BeatStrike
 
-**A 4-lane browser rhythm game.** Upload any MP3 — beats are detected automatically — and play instantly. No backend, no beatmap files, no setup.
+**A 4-lane browser rhythm game.** Drop in any MP3, and the game finds the beats and turns the song into a level. Every song gets its own gig poster, and your run is printed on it at the end.
 
 ▶ **[Play it live on Vercel](https://personal-project-xi-coral.vercel.app/)**
 
@@ -16,34 +16,41 @@
 
 ## 🎮 How to Play
 
-1. **Upload an MP3** — drag & drop or click to pick a song
-2. **Wait for beat detection** — the game analyzes the audio in your browser
-3. **Press the keys** as notes fall down the four lanes:
+You need a keyboard to play.
 
-| Lane | Key |
-|------|-----|
-| Left-1 | **D** |
-| Left-2 | **F** |
-| Right-1 | **J** |
-| Right-2 | **K** |
+1. **Drop an MP3** anywhere on the page, or click **Choose a song**
+2. **Wait a moment** while the game finds the beats
+3. **Press the key** when a note fills the outline on the hit line:
+
+| Key | Note |
+|:---:|------|
+| **D** | Pink circle |
+| **F** | Yellow triangle |
+| **J** | Teal diamond |
+| **K** | White burst |
+
+Press **Space** to pause. In **Settings** you can change how fast the notes fall and turn hit particles off.
 
 ### Scoring
 
-- **Perfect** — precise timing
-- **Good** — close timing
-- **Miss** — you let the note slip
+| Result | Timing | Points |
+|--------|--------|--------|
+| **Perfect** | Within 50 ms | 100 |
+| **Good** | Within 120 ms | 50 |
+| **Miss** | Later, or not at all | 0, and your combo resets |
 
-Combo streaks multiply your score. When the song ends you see your score, accuracy, best combo and a print of every note you hit or missed.
+Every 10 hits in a row add another 0.5x to your score multiplier.
 
 ---
 
 ## ✨ Features
 
 - 🎧 **Any MP3 becomes a playable level** — beat detection via Web Audio API
-- 🖥️ **Runs entirely in the browser** — no server, no uploads, no signup
-- 🖨️ **Results poster** — every song ends with your score and a print of your run
-- 🎨 **Glassmorphism UI** — combo counter, hit effects, lane flash, animated score
-- ⚡ **Instant play** — just upload and go
+- 🖥️ **Runs entirely in the browser** — your song never leaves your computer, and there is no signup
+- 🌗 **Light to dark** — the poster is light while you get ready and turns dark when the song starts
+- 🔷 **A shape for every lane** — tell notes apart by shape as well as colour
+- 🖨️ **Results poster** — your score beside a print of every note: solid if you hit it, an outline if you missed
+- 🌏 **Titles in any language** — long and non-Latin song names resize to fit
 
 ---
 
@@ -52,9 +59,11 @@ Combo streaks multiply your score. When the song ends you see your score, accura
 | Layer | Technology |
 |-------|------------|
 | Framework | React 19 + Vite 8 |
-| Rendering | HTML5 Canvas |
+| Rendering | HTML5 Canvas (lanes and results print) |
 | Audio | Web Audio API (AnalyserNode, beat detection) |
-| Styling | CSS (glassmorphism, animations) |
+| Styling | Plain CSS |
+| Fonts | Dela Gothic One, Familjen Grotesk (self-hosted) |
+| Testing | Vitest |
 | Storage | localStorage (settings) |
 | Hosting | Vercel (static deploy, `vite build`) |
 
@@ -73,6 +82,10 @@ npm install
 # Start dev server
 npm run dev
 
+# Run the tests and lint
+npm test
+npm run lint
+
 # Build for production
 npm run build
 ```
@@ -83,14 +96,16 @@ npm run build
 
 ```
 src/
-├── App.jsx              # Root component — song upload + game mount
-├── App.css              # Glassmorphism layout styles
 ├── main.jsx             # Vite entry point
-├── index.css            # Global styles
+├── App.jsx              # Switches between upload and game
+├── index.css            # Fonts, colours and shared styles
 ├── constants.js         # Timing windows, scoring, lane config
-├── components/          # React UI components (upload, gameplay, results)
-├── engine/              # Game loop, canvas renderer, beat detection
-└── assets/              # Static assets
+├── components/          # Upload, settings, gameplay and results screens
+├── engine/              # Beat detection, scoring, input, canvas drawing + tests
+└── assets/fonts/        # Self-hosted fonts and their licences
+
+mockups/                 # Design mockups that led to the current look
+screenshots/             # Images for this README and the slides
 
 .claude/
 ├── skills/rhythm-game/SKILL.md    # Claude Code skill for rhythm game dev
@@ -112,6 +127,8 @@ This project was built as a ch-3 personal project using Claude Code. It demonstr
 ## 📄 License
 
 This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+
+The fonts in `src/assets/fonts` are licensed separately under the SIL Open Font License.
 
 ---
 
