@@ -1,0 +1,112 @@
+/* ==========================================================================
+   BeatStrike — Results
+   ========================================================================== */
+
+.results {
+  --ground: var(--paper);
+  --text: var(--ink);
+  --pad: clamp(20px, 3.2vw, 48px);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  height: 100svh;
+  overflow: auto;
+  background: var(--ground);
+  color: var(--text);
+  font: 500 18px/1.45 "Familjen Grotesk", system-ui, sans-serif;
+  animation: lights-up 0.4s ease-out;
+}
+
+/* The song ends in the dark, so fade up rather than flash */
+@keyframes lights-up {
+  from { background: #0B0C33; }
+}
+
+.results-words {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  padding: var(--pad);
+}
+
+/* --- Title, with the song's shape behind it --- */
+
+.results-title {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 130px;
+  margin: calc(var(--pad) * -1);
+  margin-bottom: 0;
+  padding: var(--pad);
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+.results-title .title-box { position: relative; height: 100%; }
+
+.results-title .song-title {
+  text-shadow: calc(0.13em * var(--slip)) calc(0.09em * var(--slip)) 0 var(--pink);
+}
+
+.results-art {
+  position: absolute;
+  top: -19%;
+  left: 26%;
+  height: 118%;
+  aspect-ratio: 1;
+  fill: currentColor;
+  translate: calc(9% * var(--slip)) calc(7% * var(--slip));
+}
+
+.results[data-dry] .results-art { filter: url(#dry-ink); }
+
+/* --- Numbers --- */
+
+.results-stats {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 44px;
+}
+
+.results-stats dd { font: 400 34px/1.1 "Dela Gothic One", system-ui, sans-serif; }
+
+/* --chars is the score's length, so a seven-figure score still fits */
+.results-score dd { font-size: min(clamp(56px, 8vw, 120px), 14svh, 100cqi / (var(--chars) * 0.76)); line-height: 1; }
+
+/* Where there is room, leave space for accuracy and best combo on the same row */
+@container (min-width: 520px) {
+  .results-stats > div { flex: none; }
+  .results-score dd { font-size: min(clamp(56px, 8vw, 120px), 14svh, (100cqi - 300px) / (var(--chars) * 0.76)); }
+}
+
+.results-verdict { max-width: 32em; font-size: 21px; line-height: 1.4; }
+
+.results-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* --- The print --- */
+
+.print {
+  display: block;
+  height: 100svh;
+  aspect-ratio: 480 / 720;
+  background: var(--ink);
+}
+
+/* --- Short, narrow and tall windows --- */
+
+@media (max-height: 640px) {
+  .results-words { gap: 14px; }
+}
+
+@media (max-width: 860px), (max-aspect-ratio: 1) {
+  .results { grid-template-columns: minmax(0, 1fr); }
+  .results-title { flex: none; height: 32svh; }
+  .print { width: 100%; height: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results { animation: none; }
+}

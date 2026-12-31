@@ -8,9 +8,9 @@
 
 ## 📸 Screenshots
 
-| Start Screen | Gameplay | Leaderboard |
-|:---:|:---:|:---:|
-| ![Start](screenshots/start-screen.png) | ![Gameplay](screenshots/game-play.png) | ![Leaderboard](screenshots/leaderboard.png) |
+| Start Screen | Gameplay |
+|:---:|:---:|
+| ![Start](screenshots/start-screen.png) | ![Gameplay](screenshots/game-play.png) |
 
 ---
 
@@ -33,7 +33,7 @@
 - **Good** — close timing
 - **Miss** — you let the note slip
 
-Combo streaks multiply your score. Check the leaderboard for your best runs per song.
+Combo streaks multiply your score. When the song ends you see your score, accuracy, best combo and a print of every note you hit or missed.
 
 ---
 
@@ -41,7 +41,7 @@ Combo streaks multiply your score. Check the leaderboard for your best runs per 
 
 - 🎧 **Any MP3 becomes a playable level** — beat detection via Web Audio API
 - 🖥️ **Runs entirely in the browser** — no server, no uploads, no signup
-- 🏆 **Per-song leaderboard** — high scores saved with localStorage
+- 🖨️ **Results poster** — every song ends with your score and a print of your run
 - 🎨 **Glassmorphism UI** — combo counter, hit effects, lane flash, animated score
 - ⚡ **Instant play** — just upload and go
 
@@ -55,7 +55,7 @@ Combo streaks multiply your score. Check the leaderboard for your best runs per 
 | Rendering | HTML5 Canvas |
 | Audio | Web Audio API (AnalyserNode, beat detection) |
 | Styling | CSS (glassmorphism, animations) |
-| Storage | localStorage (leaderboard) |
+| Storage | localStorage (settings) |
 | Hosting | Vercel (static deploy, `vite build`) |
 
 ---
@@ -88,7 +88,7 @@ src/
 ├── main.jsx             # Vite entry point
 ├── index.css            # Global styles
 ├── constants.js         # Timing windows, scoring, lane config
-├── components/          # React UI components (score, leaderboard, etc.)
+├── components/          # React UI components (upload, gameplay, results)
 ├── engine/              # Game loop, canvas renderer, beat detection
 └── assets/              # Static assets
 

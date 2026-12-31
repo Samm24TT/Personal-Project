@@ -29,6 +29,7 @@
   --ink: #1B1F8A;
   --paper: #E9EEF7;
   --sun: #FFC629;
+  --pink: #FF4F8B;
 }
 
 *,
@@ -55,7 +56,8 @@ html, body {
   height: 100%;
 }
 
-/* --- Shared poster parts --- */
+/* --- Shared poster parts ---
+   Each screen sets --text and --ground to suit its background. */
 
 .song-title {
   /* Bold is for system fonts, used for scripts Dela Gothic One lacks.  It has a
@@ -72,19 +74,19 @@ html, body {
 
 .poster-button {
   padding: 13px 24px;
-  border: 3px solid var(--ink);
+  border: 3px solid var(--text);
   border-radius: 0;
   background: transparent;
-  color: var(--ink);
+  color: var(--text);
   font: 700 18px/1.45 "Familjen Grotesk", system-ui, sans-serif;
   cursor: pointer;
 }
 
-.poster-button--main { background: var(--ink); color: var(--paper); }
+.poster-button--main { background: var(--text); color: var(--ground); }
 .poster-button:hover { background: var(--sun); color: var(--ink); }
 
 .poster-button:focus-visible,
 .particles-option input:focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 3px solid var(--text);
   outline-offset: 4px;
 }

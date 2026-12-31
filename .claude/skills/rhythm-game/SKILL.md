@@ -15,9 +15,10 @@ src/
 ├── constants.js                    All magic numbers live here
 ├── components/
 │   ├── Game.jsx                    Canvas, rAF loop, input, audio
-│   │                               playback, leaderboard flow
+│   │                               playback, pause, end of song
 │   ├── Game.css                    Gameplay layout, light → dark theme,
-│   │                               overlay & leaderboard styles
+│   │                               pause menu
+│   ├── Results.jsx / .css          Score, stats and the print of the run
 │   ├── SongTitle.jsx               Sideways title beside the lanes
 │   ├── StartScreen.jsx / .css      Upload: drop or pick a song, loading,
 │   │                               errors, Play button if sound is blocked
@@ -37,7 +38,8 @@ src/
     ├── input.js                    Keyboard manager (consume-on-read
     │                               pattern for D/F/J/K)
     ├── scoring.js                  Hit judgement + combo multiplier
-    └── leaderboard.js              localStorage persistence
+    ├── print.js                    Draws a run as the results poster
+    └── settings.js                 localStorage persistence
 ```
 
 ## Architecture Rules
@@ -47,7 +49,7 @@ src/
 - All per-frame game state lives in `stateRef` (a `useRef`) — **never**
   `useState` for anything touched inside `requestAnimationFrame`.
   React state is only for UI mode switches: `songPhase` (playing /
-  nameInput / leaderboard), `playerName`, `leaderboard`.
+  paused / resuming / finished) and `finalStats`.
 - The mount `useEffect` **must** reset every field in `stateRef` to
   avoid leaking state across replays.
 
@@ -70,7 +72,7 @@ src/
 | Note → lane mapping | `src/engine/beatmap.js` only |
 | Hit judgement | `src/engine/scoring.js` only |
 | Keyboard input | `src/engine/input.js` only |
-| Score persistence | `src/engine/leaderboard.js` only |
+| Results print | `src/engine/print.js` only |
 | Constants | `src/constants.js` — no magic numbers in components |
 
 ## Canvas Rendering
@@ -144,7 +146,7 @@ MP3 file → arrayBuffer → decodeAudioData → AudioBuffer
                      [returned from          [passed to Game
                       analyzeAudio]           component]
                                                      ↓
-                                           state.notes (targetMs)
+                                           notesRef (targetMs)
                                                      ↓
                                            rAF loop → drawFrame
 ```
@@ -157,31 +159,20 @@ MP3 file → arrayBuffer → decodeAudioData → AudioBuffer
 - Presses more than 180 ms (`MISS_WINDOW`) from every note in the lane are
   ignored: no note used up, no combo reset
 - Combo multiplier: `1 + floor(combo / 10) × 0.5`
-- Accuracy: `(perfect + good) / totalJudged` (shown in score panel)
+- Accuracy: `(perfect + good) / totalJudged`
 
 ## Song-End Flow
 
 ```
 songTimeS > duration  ─┐
-source.onended         ─┤→  songPhase = 'nameInput'
-                          │
-                          ├→  Enter name → Save Score
-                          │        ↓
-                          └→  songPhase = 'leaderboard'
-                                   ↓
-                              Top 10 list (current entry highlighted)
-                                   ↓
-                              Play Again → onReplay → same song, fresh Game
-                              Home       → onHome   → back to upload
+source.onended        ─┴→  finishSong → songPhase = 'finished' → Results
+                                 Play again          → onReplay → same song, fresh Game
+                                 Choose another song → onHome   → back to upload
 ```
 
-## Leaderboard
-
-- Stored in `localStorage` key `'beatstrike_leaderboard'`
-- Entries: `{ name, score, songTitle, date, accuracy, maxCombo,
-  totalNotes, perfects, goods, misses }`
-- Top 50 kept, top 10 displayed
-- `isTopScore()` checks whether score qualifies before showing badge
+- `stateRef.results[i]` holds each note's judgement by its place in the
+  beatmap. Results shows the score and prints one shape per judged note.
+- Scores are not saved: there is no leaderboard.
 
 ## Code Style
 

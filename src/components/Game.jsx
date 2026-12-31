@@ -20,8 +20,8 @@ import {
 import { drawFrame, spawnParticles, updateParticles } from '../engine/renderer.js';
 import { setupKeyboard } from '../engine/input.js';
 import { findHittableNote, judgeHit, judgeMiss } from '../engine/scoring.js';
-import { saveEntry, getTopN, isTopScore } from '../engine/leaderboard.js';
 import { createVisualizer, getFrequencyData } from '../engine/audioVisualizer.js';
+import Results from './Results.jsx';
 import SongTitle from './SongTitle.jsx';
 import { useSharpCanvas } from './useSharpCanvas.js';
 import './Game.css';
@@ -87,12 +87,10 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
   const startOffsetRef = useRef(0);         // audioCtx.currentTime when playback started
   const songStartedRef = useRef(false);     // true once countdown finishes & audio plays
   const loopRef = useRef(null);             // holds latest loop callback for rAF self-reference
-  // 'playing' | 'paused' | 'nameInput' | 'leaderboard'
+  // 'playing' | 'paused' | 'resuming' | 'finished'
   const [songPhase, setSongPhase] = useState('playing');
   const pausedRef = useRef(false);   // for use inside the rAF loop
   const resumeCountdownRef = useRef(0); // performance.now() target when countdown ends (0 = inactive)
-  const [playerName, setPlayerName] = useState('');
-  const [leaderboard, setLeaderboard] = useState([]);
   const [finalStats, setFinalStats] = useState(null); // snapshot of game state at song end
 
   // -------------------------------------------------------------------------
@@ -109,10 +107,26 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
     totalJudged: 0,         // total notes resolved (hit + auto-miss)
     totalPerfect: 0,
     totalGood: 0,
+    results: [],            // 'perfect' | 'good' | 'miss' per note, in song order
     laneFlashes: [0, 0, 0, 0],  // opacity per lane, decays each frame
     hitEffects: [],         // { lane, size, opacity } — expanding outlines
     particles: [],          // { lane, x, y, vx, vy, life, size } — hit burst
   });
+
+  /** Stop listening for keys and show the results. */
+  const finishSong = useCallback(() => {
+    inputRef.current?.teardown();
+    inputRef.current = null;
+
+    const { score, maxCombo, results } = stateRef.current;
+    setFinalStats({
+      score,
+      maxCombo,
+      // Notes the song ended on before they were judged have no result
+      notes: beatmap.map((n, i) => ({ lane: n.lane, result: results[i] })).filter((n) => n.result),
+    });
+    setSongPhase('finished');
+  }, [beatmap]);
 
   // -------------------------------------------------------------------------
   // Pre-load beatmap notes & start audio on mount
@@ -123,8 +137,9 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
     // Convert beatmap targetS → ms and pre-load into notesRef.
     // Notes start inactive; they become active (visible) when they
     // enter the scroll window.
-    notesRef.current = beatmap.map((n) => ({
+    notesRef.current = beatmap.map((n, index) => ({
       id:       n.id,
+      index,
       lane:     n.lane,
       targetMs: n.targetS * 1000,
       active:   false,
@@ -139,10 +154,10 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
     state.totalJudged = 0;
     state.totalPerfect = 0;
     state.totalGood = 0;
+    state.results = [];
     state.laneFlashes = [0, 0, 0, 0];
     state.hitEffects = [];
     state.particles = [];
-    // playerName and leaderboard reset via useState defaults on remount
     songStartedRef.current = false;
 
     // Resume AudioContext (required by browser autoplay policy)
@@ -176,31 +191,13 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
     // Guards against premature onended from source.stop() during React
     // strict-mode cleanup (which fires before the countdown finishes).
     source.onended = () => {
-      if (songStartedRef.current) {
-        // Tear down gameplay keyboard listener so D/F/J/K can be typed
-        // into the name input field.
-        if (inputRef.current) {
-          inputRef.current.teardown();
-          inputRef.current = null;
-        }
-        // Snapshot final game stats for the overlay
-        const s = stateRef.current;
-        setFinalStats({
-          score: s.score,
-          maxCombo: s.maxCombo,
-          totalJudged: s.totalJudged,
-          totalPerfect: s.totalPerfect,
-          totalGood: s.totalGood,
-        });
-        setSongPhase('nameInput');
-      }
+      if (songStartedRef.current) finishSong();
     };
-
     return () => {
       // Stop playback on unmount
       try { source.stop(); } catch { /* already stopped */ }
     };
-  }, [beatmap, audioBuffer, audioCtx]);
+  }, [beatmap, audioBuffer, audioCtx, finishSong]);
 
   // -------------------------------------------------------------------------
   // Game Loop
@@ -292,20 +289,7 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
     // Primary song-end check: audio has played past the buffer duration.
     // The source.onended callback is a fallback in case the rAF loop stalls.
     if (songTimeS > audioBuffer.duration) {
-      if (inputRef.current) {
-        inputRef.current.teardown();
-        inputRef.current = null;
-      }
-      // Snapshot final game stats for the overlay
-      const s = stateRef.current;
-      setFinalStats({
-        score: s.score,
-        maxCombo: s.maxCombo,
-        totalJudged: s.totalJudged,
-        totalPerfect: s.totalPerfect,
-        totalGood: s.totalGood,
-      });
-      setSongPhase('nameInput');
+      finishSong();
       return;
     }
 
@@ -336,6 +320,7 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
         state.combo = result.combo;
         state.score += result.points;
         state.totalJudged++;
+        state.results[note.index] = 'miss';
         showFeedback(state, note.lane, 'Miss');
       }
     }
@@ -358,6 +343,7 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
           state.combo = combo;
           state.score += points;
           state.totalJudged++;
+          state.results[target.note.index] = result;
 
           if (result === 'perfect') state.totalPerfect++;
           if (result === 'good') state.totalGood++;
@@ -410,40 +396,13 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
     render(songTimeS, { freqData: viz && getFrequencyData(viz.analyser, viz.dataArray) });
 
     rafRef.current = requestAnimationFrame(loopRef.current);
-  }, [audioCtx, audioBuffer, settings]);
+  }, [audioCtx, audioBuffer, settings, finishSong]);
 
   // Keep loopRef in sync so the rAF self-reference works.
   // Updated via effect to avoid ref-write-during-render.
   useEffect(() => {
     loopRef.current = loop;
   });
-
-  // -------------------------------------------------------------------------
-  // Leaderboard handlers
-  // -------------------------------------------------------------------------
-  const handleSubmitName = useCallback(() => {
-    const state = stateRef.current;
-    const name = playerName.trim() || 'Anonymous';
-    const accuracy = state.totalJudged > 0
-      ? (state.totalPerfect + state.totalGood) / state.totalJudged
-      : 0;
-
-    saveEntry({
-      name,
-      score: state.score,
-      songTitle: songTitle || 'Unknown',
-      date: new Date().toISOString(),
-      accuracy,
-      maxCombo: state.maxCombo,
-      totalNotes: state.totalJudged,
-      perfects: state.totalPerfect,
-      goods: state.totalGood,
-      misses: state.totalJudged - state.totalPerfect - state.totalGood,
-    });
-
-    setLeaderboard(getTopN(10));
-    setSongPhase('leaderboard');
-  }, [playerName, songTitle]);
 
   // -------------------------------------------------------------------------
   // Pause / Resume
@@ -475,8 +434,10 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
     function onKeyDown(e) {
       if (e.repeat) return;
       if (e.code === 'Space' || e.key === ' ') {
-        // Don't pause/resume during countdown, name input, or leaderboard
-        if (songPhase === 'nameInput' || songPhase === 'leaderboard' || songPhase === 'resuming') return;
+        // Don't pause during the resume countdown or once the song is over
+        if (songPhase === 'finished' || songPhase === 'resuming') return;
+        // Let Space press a menu button the player has tabbed to
+        if (e.target.closest?.('button')) return;
         e.preventDefault();
         togglePause();
       }
@@ -507,12 +468,9 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
   // Render
   // -------------------------------------------------------------------------
 
-  // Snapshot final stats from React state (set when song ends) to avoid
-  // reading from refs during render, which violates React's rules.
-  const finalScore = finalStats?.score ?? 0;
-  const finalAccuracy = finalStats?.totalJudged > 0
-    ? Math.round(((finalStats.totalPerfect + finalStats.totalGood) / finalStats.totalJudged) * 100)
-    : 0;
+  if (songPhase === 'finished') {
+    return <Results fileName={songTitle} stats={finalStats} onReplay={onReplay} onHome={onHome} />;
+  }
 
   return (
     <div className="game-wrapper" ref={wrapperRef}>
@@ -540,97 +498,15 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
         <p className="side-hint"><strong>Space</strong> to pause</p>
       </div>
 
-      {/* Pause overlay */}
       {songPhase === 'paused' && (
-        <div className="song-done-overlay">
-          <p className="pause-title">⏸ Paused</p>
-          <div className="pause-actions">
-            <button className="song-done-btn" onClick={togglePause}>
-              ▶ Resume
-            </button>
-            <button className="song-done-btn" onClick={handleHome}>
-              🏠 Home
-            </button>
-            <button className="song-done-btn" onClick={onReplay}>
-              🔁 Restart
-            </button>
-          </div>
-          <p className="pause-hint">Press <kbd>Space</kbd> to resume</p>
+        <div className="pause-menu">
+          <h2>Paused</h2>
+          <button type="button" className="poster-button poster-button--main" onClick={togglePause}>Resume</button>
+          <button type="button" className="poster-button" onClick={onReplay}>Restart</button>
+          <button type="button" className="poster-button" onClick={handleHome}>Choose another song</button>
+          <p><strong>Space</strong> to resume</p>
         </div>
       )}
-
-      {/* Name-entry overlay */}
-      {songPhase === 'nameInput' && (
-        <div className="song-done-overlay">
-          <p className="song-done-score">{finalScore.toLocaleString()}</p>
-          <p className="song-done-label">Final Score</p>
-
-          <div className="song-done-stats">
-            <span>{finalStats?.maxCombo ?? 0}x max combo</span>
-            <span>{finalAccuracy}% accuracy</span>
-          </div>
-
-          {isTopScore(finalScore) && (
-            <p className="leaderboard-rank-new">🏆 Top 10 score!</p>
-          )}
-
-          <input
-            className="name-input"
-            type="text"
-            maxLength={20}
-            placeholder="Enter your name"
-            value={playerName}
-            onChange={(e) => setPlayerName(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') handleSubmitName(); }}
-            autoFocus
-          />
-
-          <button className="song-done-btn" onClick={handleSubmitName}>
-            Save Score
-          </button>
-        </div>
-      )}
-
-      {/* Leaderboard overlay */}
-      {songPhase === 'leaderboard' && (
-        <div className="song-done-overlay">
-          <p className="leaderboard-title">🏆 Leaderboard</p>
-
-          <div className="leaderboard-list">
-            {leaderboard.map((entry, i) => {
-              const isCurrent = (
-                entry.score === (finalStats?.score ?? 0) &&
-                entry.songTitle === (songTitle || 'Unknown') &&
-                entry.maxCombo === (finalStats?.maxCombo ?? 0)
-              );
-              return (
-                <div
-                  key={i}
-                  className={`leaderboard-row${isCurrent ? ' leaderboard-row--current' : ''}`}
-                >
-                  <span className="leaderboard-rank">#{i + 1}</span>
-                  <span className="leaderboard-name">{entry.name}</span>
-                  <span className="leaderboard-score">{entry.score.toLocaleString()}</span>
-                  <span className="leaderboard-acc">{Math.round(entry.accuracy * 100)}%</span>
-                </div>
-              );
-            })}
-            {leaderboard.length === 0 && (
-              <p className="leaderboard-empty">No scores yet</p>
-            )}
-          </div>
-
-          <div className="pause-actions">
-            <button className="song-done-btn" onClick={onReplay}>
-              🔁 Play Again
-            </button>
-            <button className="song-done-btn" onClick={handleHome}>
-              🏠 Home
-            </button>
-          </div>
-        </div>
-      )}
-
     </div>
   );
 }

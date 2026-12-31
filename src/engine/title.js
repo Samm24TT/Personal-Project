@@ -1,8 +1,7 @@
 // =============================================================================
 // BeatStrike — Song Title Display
 // =============================================================================
-// Turns an uploaded filename into a title fit for a poster.  Display only: the
-// leaderboard still stores the original filename.
+// Turns an uploaded filename into a title fit for a poster.  Display only.
 // =============================================================================
 
 /**

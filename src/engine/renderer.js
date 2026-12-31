@@ -45,7 +45,7 @@ export function laneCentreX(lane) {
 }
 
 /** Trace a lane's shape centred on (x, y), ready to fill or stroke. */
-function traceShape(ctx, lane, x, y, size) {
+export function traceShape(ctx, lane, x, y, size) {
   const { radius, points } = LANE_SHAPES[lane];
   const scale = size / 100;
   ctx.beginPath();
