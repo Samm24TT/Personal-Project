@@ -3,7 +3,7 @@
 ## Role
 
 Specialist agent for the beat detection and beatmap generation pipeline in
-BeatStrike.  Converts raw audio into playable note sequences at exactly the
+Anybeat.  Converts raw audio into playable note sequences at exactly the
 right density for a fun, fair experience.
 
 ## Scope

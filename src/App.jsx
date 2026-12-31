@@ -1,5 +1,5 @@
 // =============================================================================
-// BeatStrike — App Shell
+// Anybeat — App Shell
 // =============================================================================
 // Manages the app state machine: upload → loading → playing.
 // Owns the AudioContext so it can be shared between analysis and playback.

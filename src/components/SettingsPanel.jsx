@@ -1,5 +1,5 @@
 // =============================================================================
-// BeatStrike — Settings Panel
+// Anybeat — Settings Panel
 // =============================================================================
 // Scroll speed and hit particles.  Changes save straight away; the upload
 // screen shows them live in SpeedPreview.

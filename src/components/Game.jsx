@@ -1,5 +1,5 @@
 // =============================================================================
-// BeatStrike — Game Component
+// Anybeat — Game Component
 // =============================================================================
 // Owns the <canvas>, runs the rAF loop, and drives gameplay from the audio
 // clock so notes are perfectly synced with the music.

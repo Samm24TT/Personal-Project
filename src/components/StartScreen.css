@@ -1,5 +1,5 @@
 /* ==========================================================================
-   BeatStrike — Start Screen
+   Anybeat — Start Screen
    ========================================================================== */
 
 /* Words on paper at the left, the four lanes on an ink block at the right */
@@ -31,7 +31,7 @@
 }
 
 .brand {
-  font: 400 clamp(64px, min(12.4vw, 22svh), 230px)/0.92 "Dela Gothic One", system-ui, sans-serif;
+  font: 400 clamp(64px, min(16vw, 22svh), 270px)/0.92 "Dela Gothic One", system-ui, sans-serif;
   letter-spacing: -0.03em;
 }
 
@@ -123,7 +123,7 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(min(100vw, 460px), 1fr);
   }
-  .brand { font-size: min(21vw, 150px); }
+  .brand { font-size: min(28vw, 170px); }
   .start-words .title-box { flex: none; height: 30svh; }
 }
 

@@ -1,4 +1,4 @@
-# AI Tools Used in BeatStrike
+# AI Tools Used in Anybeat
 
 ## Primary
 

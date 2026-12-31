@@ -4,7 +4,7 @@ theme: default
 paginate: true
 ---
 
-# 🎵 BeatStrike
+# 🎵 Anybeat
 
 **Upload any MP3. Play it as a rhythm game.**
 
@@ -12,7 +12,7 @@ paginate: true
 
 ---
 
-## What is BeatStrike?
+## What is Anybeat?
 
 A **4-lane browser rhythm game** that turns any MP3 into a playable level.
 
@@ -76,7 +76,7 @@ Hit notes as they reach the line. Time it right for **Perfect** or **Good**.
 
 ---
 
-# 🎵 BeatStrike
+# 🎵 Anybeat
 
 **Any song. Anytime. Right in your browser.**
 

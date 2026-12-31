@@ -1,5 +1,5 @@
 // =============================================================================
-// BeatStrike — Results Print
+// Anybeat — Results Print
 // =============================================================================
 // Draws a whole run as a poster print: one shape per note, in song order, left
 // to right then down.  Hits are inked and misses are left as empty outlines.

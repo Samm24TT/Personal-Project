@@ -25,7 +25,7 @@ osu!? Manual beatmaps only.
 <!-- slide 3 -->
 # What I built
 <!-- 20s -->
-### 🎵 BeatStrike
+### 🎵 Anybeat
 A 4-lane browser rhythm game.
 Upload **any MP3** → beats auto-detected → play immediately.
 Press **D F J K** to hit notes. Score: Perfect / Good / Miss.

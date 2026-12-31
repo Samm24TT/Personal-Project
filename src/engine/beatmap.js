@@ -1,5 +1,5 @@
 // =============================================================================
-// BeatStrike — Beatmap Generator
+// Anybeat — Beatmap Generator
 // =============================================================================
 // Converts an array of onset timestamps (seconds) into note objects suitable
 // for the game engine.  Distributes notes across the 4 lanes and assigns each

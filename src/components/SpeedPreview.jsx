@@ -1,5 +1,5 @@
 // =============================================================================
-// BeatStrike — Speed Preview
+// Anybeat — Speed Preview
 // =============================================================================
 // Shows the chosen settings on the real playfield: notes fall at the chosen
 // speed and burst if hit particles are on.

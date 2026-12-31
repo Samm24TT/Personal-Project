@@ -1,4 +1,4 @@
-# 🎵 BeatStrike
+# 🎵 Anybeat
 
 **A 4-lane browser rhythm game.** Drop in any MP3, and the game finds the beats and turns the song into a level. Every song gets its own gig poster, and your run is printed on it at the end.
 

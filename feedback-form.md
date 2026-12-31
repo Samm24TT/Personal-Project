@@ -1,6 +1,6 @@
-# BeatStrike — User Feedback Form
+# Anybeat — User Feedback Form
 
-**Thank you for trying BeatStrike!** Please answer the following questions about your experience. Your feedback helps improve the game.
+**Thank you for trying Anybeat!** Please answer the following questions about your experience. Your feedback helps improve the game.
 
 ---
 
@@ -89,7 +89,7 @@
 
 ## Overall
 
-**9. Overall, how would you rate BeatStrike?**
+**9. Overall, how would you rate Anybeat?**
 
 ☐ ⭐⭐⭐⭐⭐ Excellent
 ☐ ⭐⭐⭐⭐ Great
@@ -97,7 +97,7 @@
 ☐ ⭐⭐ Fair
 ☐ ⭐ Poor
 
-**10. Would you play BeatStrike again?**
+**10. Would you play Anybeat again?**
 
 ☐ Definitely yes
 ☐ Probably yes

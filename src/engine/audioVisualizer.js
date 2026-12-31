@@ -1,5 +1,5 @@
 // =============================================================================
-// BeatStrike — Audio Visualizer (Real-time Frequency Analysis)
+// Anybeat — Audio Visualizer (Real-time Frequency Analysis)
 // =============================================================================
 // Connects an AnalyserNode to the audio source to capture real-time frequency
 // data for rendering visualization bars behind the lanes.

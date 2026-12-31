@@ -33,7 +33,7 @@ section.lead { background:#fafafa; }
 
 # Tech Stack & AI Tooling
 
-BeatStrike — AI-assisted development walkthrough
+Anybeat — AI-assisted development walkthrough
 
 Samuel · https://github.com/Samm24TT
 
@@ -78,7 +78,7 @@ Specialist agent for the beat detection and beatmap generation pipeline.
 
 **File:** `.claude/skills/rhythm-game/SKILL.md`
 
-Project-specific guidance for BeatStrike development.
+Project-specific guidance for Anybeat development.
 
 | Section | What it covers |
 |---------|----------------|

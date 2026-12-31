@@ -1,5 +1,5 @@
 // =============================================================================
-// BeatStrike — Lane Shapes
+// Anybeat — Lane Shapes
 // =============================================================================
 // Each lane has its own shape as well as its own colour, so notes can be told
 // apart without relying on colour.  Shapes are drawn in a 100-unit box centred

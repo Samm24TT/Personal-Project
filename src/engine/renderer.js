@@ -1,5 +1,5 @@
 // =============================================================================
-// BeatStrike — Canvas Renderer
+// Anybeat — Canvas Renderer
 // =============================================================================
 // Pure drawing functions for the playfield.  No game state lives here — the
 // caller passes in everything needed to draw a frame.  The title, score and

@@ -42,7 +42,7 @@ section.lead { background:#fafafa; }
 
 # Project Name
 
-BeatStrike
+Anybeat
 
 ## one line — what it does, in plain words
 

@@ -1,5 +1,5 @@
 // =============================================================================
-// BeatStrike — Keyboard Input Manager
+// Anybeat — Keyboard Input Manager
 // =============================================================================
 // Tracks key-down state for the 4 game lanes with a "consume on read" pattern
 // so each keypress triggers at most one note hit.

@@ -1,5 +1,5 @@
 // =============================================================================
-// BeatStrike — Fitted Title
+// Anybeat — Fitted Title
 // =============================================================================
 // A song title as large as its box allows, whatever its length or script.
 // The parent gives .title-box its size.

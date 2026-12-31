@@ -1,5 +1,5 @@
 // =============================================================================
-// BeatStrike — Audio Analyzer (Offline Onset Detection)
+// Anybeat — Audio Analyzer (Offline Onset Detection)
 // =============================================================================
 // Takes an MP3 ArrayBuffer, decodes it with the Web Audio API, and runs an
 // energy-based onset-detection algorithm on the raw PCM samples to find beat

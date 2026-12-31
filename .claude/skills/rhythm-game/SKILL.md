@@ -1,6 +1,6 @@
 # Rhythm Game Development Skill
 
-Project-specific guidance for working on BeatStrike, a 4-lane browser rhythm
+Project-specific guidance for working on Anybeat, a 4-lane browser rhythm
 game built with React + Vite.  Players upload an MP3, beats are detected via
 Web Audio API, and notes fall in sync with the music.
 

@@ -1,8 +1,8 @@
 // =============================================================================
-// BeatStrike — Settings (localStorage persistence)
+// Anybeat — Settings (localStorage persistence)
 // =============================================================================
 
-const STORAGE_KEY = 'beatstrike-settings';
+const STORAGE_KEY = 'anybeat-settings';
 
 const DEFAULTS = {
   scrollSpeed: 1,      // multiplier: 0.75, 1, 1.25, 1.5

@@ -1,5 +1,5 @@
 // =============================================================================
-// BeatStrike — Start / Upload Screen
+// Anybeat — Start / Upload Screen
 // =============================================================================
 // A gig poster waiting for a song.  The player drops or picks a file, the app
 // analyzes it, and the parent moves on to the Game view.
@@ -150,7 +150,7 @@ export default function StartScreen({ ensureAudioCtx, onReady, settings, onSetti
       <div className="start-words">
         {hasTitle
           ? <FitTitle fileName={fileName} />
-          : <h1 className="brand"><span>Beat</span><span>Strike</span></h1>}
+          : <h1 className="brand" aria-label="Anybeat"><span>Any</span><span>beat</span></h1>}
 
         {settingsOpen ? (
           <SettingsPanel settings={settings} onChange={onSettingsChange} onClose={closeSettings} />
