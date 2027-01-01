@@ -39,7 +39,8 @@ src/
     │                               pattern for D/F/J/K)
     ├── scoring.js                  Hit judgement + combo multiplier
     ├── print.js                    Draws a run as the results poster
-    └── settings.js                 localStorage persistence
+    ├── bests.js                    Personal best per song (localStorage)
+    └── settings.js                 Settings (localStorage)
 ```
 
 ## Architecture Rules
@@ -172,7 +173,11 @@ source.onended        ─┴→  finishSong → songPhase = 'finished' → Resul
 
 - `stateRef.results[i]` holds each note's judgement by its place in the
   beatmap. Results shows the score and prints one shape per judged note.
-- Scores are not saved: there is no leaderboard.
+- `finishSong` runs once per run and saves the song's best score through
+  `bests.js`. Quitting or restarting must not reach it, so cleanup clears
+  `source.onended` before `stop()`.
+- A song is identified by a hash of its file, and has one best for all speeds.
+  There is no leaderboard; its old saved data is kept but never shown.
 
 ## Code Style
 

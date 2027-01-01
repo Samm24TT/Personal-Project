@@ -20,6 +20,7 @@ import {
 import { drawFrame, spawnParticles, updateParticles } from '../engine/renderer.js';
 import { setupKeyboard } from '../engine/input.js';
 import { findHittableNote, judgeHit, judgeMiss } from '../engine/scoring.js';
+import { recordRun } from '../engine/bests.js';
 import { createVisualizer, getFrequencyData } from '../engine/audioVisualizer.js';
 import Results from './Results.jsx';
 import SongTitle from './SongTitle.jsx';
@@ -65,11 +66,12 @@ function setText(el, text) {
  *   audioBuffer: AudioBuffer,
  *   audioCtx: AudioContext,
  *   songTitle: string,
+ *   songId: string | null,  // whose personal best this run counts towards
  *   onReplay: () => void,   // play the same song again
  *   onHome: () => void,     // back to the upload screen
  * }} props
  */
-export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onReplay, onHome, settings }) {
+export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, songId, onReplay, onHome, settings }) {
   const canvasRef = useRef(null);
   useSharpCanvas(canvasRef);
   const wrapperRef = useRef(null);
@@ -86,6 +88,7 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
   const visualizerRef = useRef(null);       // { analyser, dataArray }
   const startOffsetRef = useRef(0);         // audioCtx.currentTime when playback started
   const songStartedRef = useRef(false);     // true once countdown finishes & audio plays
+  const finishedRef = useRef(false);        // true once the run has been recorded
   const loopRef = useRef(null);             // holds latest loop callback for rAF self-reference
   // 'playing' | 'paused' | 'resuming' | 'finished'
   const [songPhase, setSongPhase] = useState('playing');
@@ -115,18 +118,21 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
 
   /** Stop listening for keys and show the results. */
   const finishSong = useCallback(() => {
+    // Both the game loop and source.onended can get here; record the run once
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+
     inputRef.current?.teardown();
     inputRef.current = null;
 
     const { score, maxCombo, results } = stateRef.current;
-    setFinalStats({
-      score,
-      maxCombo,
-      // Notes the song ended on before they were judged have no result
-      notes: beatmap.map((n, i) => ({ lane: n.lane, result: results[i] })).filter((n) => n.result),
-    });
+    // Notes the song ended on before they were judged have no result
+    const notes = beatmap.map((n, i) => ({ lane: n.lane, result: results[i] })).filter((n) => n.result);
+    const hits = notes.filter((n) => n.result !== 'miss').length;
+    const accuracy = notes.length > 0 ? hits / notes.length : 0;
+    setFinalStats({ score, maxCombo, notes, hits, accuracy, best: recordRun(songId, { score, accuracy }) });
     setSongPhase('finished');
-  }, [beatmap]);
+  }, [beatmap, songId]);
 
   // -------------------------------------------------------------------------
   // Pre-load beatmap notes & start audio on mount
@@ -159,6 +165,7 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
     state.hitEffects = [];
     state.particles = [];
     songStartedRef.current = false;
+    finishedRef.current = false;
 
     // Resume AudioContext (required by browser autoplay policy)
     if (audioCtx.state === 'suspended') {
@@ -194,7 +201,9 @@ export default function Game({ beatmap, audioBuffer, audioCtx, songTitle, onRepl
       if (songStartedRef.current) finishSong();
     };
     return () => {
-      // Stop playback on unmount
+      // Stop playback on unmount.  stop() also fires onended, which would
+      // record a run the player quit or restarted as if it were finished.
+      source.onended = null;
       try { source.stop(); } catch { /* already stopped */ }
     };
   }, [beatmap, audioBuffer, audioCtx, finishSong]);

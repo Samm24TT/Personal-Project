@@ -25,6 +25,18 @@ function verdict(hits, total) {
   return `Rough print. ${count} The empty outlines are the ones you missed.`;
 }
 
+/** How this run compares with the player's best for the song. */
+function Best({ best }) {
+  if (!best) return <p className="results-best">This browser can’t save your best score.</p>;
+  if (!best.isNew) return <p className="results-best">Your best: <strong>{best.score.toLocaleString('en')}</strong></p>;
+  return (
+    <p className="results-best">
+      <strong className="results-new-best">New best!</strong>
+      {!best.saved && ' This browser has no room to save it.'}
+    </p>
+  );
+}
+
 function Print({ notes, slip }) {
   const canvasRef = useRef(null);
 
@@ -48,15 +60,21 @@ function Print({ notes, slip }) {
 /**
  * @param {{
  *   fileName: string,
- *   stats: { score: number, maxCombo: number, notes: Array<{ lane: number, result: string }> },
+ *   stats: {
+ *     score: number,
+ *     maxCombo: number,
+ *     notes: Array<{ lane: number, result: string }>,
+ *     hits: number,
+ *     accuracy: number,        // 0–1
+ *     best: { isNew: boolean, score: number, saved: boolean } | null,
+ *   },
  *   onReplay: () => void,
  *   onHome: () => void,
  * }} props
  */
 export default function Results({ fileName, stats, onReplay, onHome }) {
   const total = stats.notes.length;
-  const hits = stats.notes.filter((n) => n.result !== 'miss').length;
-  const accuracy = total > 0 ? hits / total : 0;
+  const { hits, accuracy, best } = stats;
   const slip = total > 0 ? printSlip(accuracy) : 0;
   const score = stats.score.toLocaleString('en');
 
@@ -73,6 +91,7 @@ export default function Results({ fileName, stats, onReplay, onHome }) {
           <div><dt>Accuracy</dt><dd>{Math.round(accuracy * 100)}%</dd></div>
           <div><dt>Best combo</dt><dd>{stats.maxCombo}</dd></div>
         </dl>
+        {total > 0 && <Best best={best} />}
         <p className="results-verdict">{verdict(hits, total)}</p>
 
         <div className="results-buttons">

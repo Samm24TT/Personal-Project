@@ -8,6 +8,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { analyzeAudio } from '../engine/audioAnalyzer.js';
 import { generateBeatmap, resetNoteIds } from '../engine/beatmap.js';
+import { getSongId } from '../engine/bests.js';
 import FitTitle from './FitTitle.jsx';
 import LaneShape from './LaneShape.jsx';
 import SettingsPanel from './SettingsPanel.jsx';
@@ -31,7 +32,7 @@ async function soundAllowed(audioCtx) {
 /**
  * @param {{
  *   ensureAudioCtx: () => AudioContext,
- *   onReady: (beatmap: Array, audioBuffer: AudioBuffer, fileName: string) => void,
+ *   onReady: (beatmap: Array, audioBuffer: AudioBuffer, fileName: string, songId: string | null) => void,
  *   settings: { scrollSpeed: number, particles: boolean },
  *   onSettingsChange: (settings: object) => void,
  * }} props
@@ -80,11 +81,12 @@ export default function StartScreen({ ensureAudioCtx, onReady, settings, onSetti
 
       resetNoteIds();
       const beatmap = generateBeatmap(onsets);
+      const songId = await getSongId(arrayBuffer);
 
       if (await soundAllowed(audioCtx)) {
-        onReady(beatmap, audioBuffer, file.name);
+        onReady(beatmap, audioBuffer, file.name, songId);
       } else {
-        setSong({ beatmap, audioBuffer });
+        setSong({ beatmap, audioBuffer, songId });
         setStatus('ready');
       }
     } catch (err) {
@@ -97,7 +99,7 @@ export default function StartScreen({ ensureAudioCtx, onReady, settings, onSetti
 
   const handlePlay = () => {
     ensureAudioCtx(); // this click is what lets the sound start
-    onReady(song.beatmap, song.audioBuffer, fileName);
+    onReady(song.beatmap, song.audioBuffer, fileName, song.songId);
   };
 
   // --- Drop a file anywhere on the page --------------------------------------

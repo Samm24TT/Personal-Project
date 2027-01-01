@@ -52,6 +52,7 @@ Every 10 hits in a row add another 0.5x to your score multiplier.
 - 🌗 **Light to dark** — the poster is light while you get ready and turns dark when the song starts
 - 🔷 **A shape for every lane** — tell notes apart by shape as well as colour
 - 🖨️ **Results poster** — your score beside a print of every note: solid if you hit it, an outline if you missed
+- ⭐ **Personal bests** — your best score for each song is saved in your browser, and the song is recognised when you upload it again
 - 🌏 **Titles in any language** — long and non-Latin song names resize to fit
 
 ---
@@ -66,7 +67,7 @@ Every 10 hits in a row add another 0.5x to your score multiplier.
 | Styling | Plain CSS |
 | Fonts | Dela Gothic One, Familjen Grotesk (self-hosted) |
 | Testing | Vitest |
-| Storage | localStorage (settings) |
+| Storage | localStorage (settings and personal bests) |
 | Hosting | Vercel (static deploy, `vite build`) |
 
 ---

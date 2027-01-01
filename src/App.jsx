@@ -15,6 +15,7 @@ export default function App() {
   const [beatmap, setBeatmap] = useState(null);
   const [audioBuffer, setAudioBuffer] = useState(null);
   const [songTitle, setSongTitle] = useState('');
+  const [songId, setSongId] = useState(null);       // identifies the song's personal best
   const [settings, setSettings] = useState(() => loadSettings());
   const [audioCtx, setAudioCtx] = useState(null);
   const [playId, setPlayId] = useState(0);          // bumped to remount Game for a replay
@@ -36,10 +37,11 @@ export default function App() {
   }, [audioCtx]);
 
   // Callback from StartScreen when analysis completes
-  const handleReady = useCallback((bm, buf, title) => {
+  const handleReady = useCallback((bm, buf, title, id) => {
     setBeatmap(bm);
     setAudioBuffer(buf);
     setSongTitle(title);
+    setSongId(id);
     setScreen('playing');
   }, []);
 
@@ -55,6 +57,7 @@ export default function App() {
     setBeatmap(null);
     setAudioBuffer(null);
     setSongTitle('');
+    setSongId(null);
   }, []);
 
   return (
@@ -74,6 +77,7 @@ export default function App() {
           audioBuffer={audioBuffer}
           audioCtx={audioCtx}
           songTitle={songTitle}
+          songId={songId}
           onReplay={handleReplay}
           onHome={handleHome}
           settings={settings}

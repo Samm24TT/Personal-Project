@@ -82,6 +82,17 @@
   .results-score dd { font-size: min(clamp(56px, 8vw, 120px), 14svh, (100cqi - 300px) / (var(--chars) * 0.76)); }
 }
 
+.results-best { font-size: 21px; line-height: 1.4; }
+
+.results-best strong { font: 400 24px/1.2 "Dela Gothic One", system-ui, sans-serif; }
+
+.results-best .results-new-best {
+  display: inline-block;
+  padding: 4px 14px 6px;
+  background: var(--sun);
+  color: var(--ink);
+}
+
 .results-verdict { max-width: 32em; font-size: 21px; line-height: 1.4; }
 
 .results-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
