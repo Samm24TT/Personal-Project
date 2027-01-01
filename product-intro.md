@@ -47,7 +47,7 @@ Hit notes as they reach the line. Time it right for **Perfect** or **Good**.
 
 **Combo multipliers** increase your score with consecutive hits.
 
-🏆 **Leaderboard** tracks your best runs per song.
+⭐ **Personal best** saves your top score for each song.
 
 ![Leaderboard](screenshots/leaderboard.png)
 
@@ -59,8 +59,8 @@ Hit notes as they reach the line. Time it right for **Perfect** or **Good**.
 - ✅ **100% browser-based** — no server, no uploads, no signup
 - ✅ **Real-time beat detection** — powered by Web Audio API
 - ✅ **Visual feedback** — lane flashes, hit effects, combo counter
-- ✅ **Glassmorphism UI** — modern, clean design
-- ✅ **Local leaderboard** — scores saved per song
+- ✅ **Gig poster design** — every song gets its own poster, with your run printed on it at the end
+- ✅ **Personal bests** — your best score for each song, saved in your browser
 
 ---
 

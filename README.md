@@ -12,7 +12,7 @@
 
 | Start Screen | Gameplay |
 |:---:|:---:|
-| ![Start](screenshots/start-screen.png) | ![Gameplay](screenshots/game-play.png) |
+| ![Start](screenshots/start-screen.png) | ![Gameplay](screenshots/gameplay.png) |
 
 ---
 

@@ -80,8 +80,8 @@ Samuel · https://github.com/Samm24TT · vibecode.tours
 | Framework | React 19 + Vite 8                            |
 | Rendering | HTML5 Canvas                                 |
 | Audio     | Web Audio API (AnalyserNode, beat detection) |
-| Styling   | CSS (glassmorphism, animations)              |
-| Storage   | localStorage (leaderboard)                   |
+| Styling   | Plain CSS (gig poster design)                |
+| Storage   | localStorage (settings, personal bests)      |
 | Hosting   | Vercel (static deploy, `vite build`)         |
 
 ---
@@ -90,9 +90,9 @@ Samuel · https://github.com/Samm24TT · vibecode.tours
 
 # Demo
 
-![w:1918](screenshots/start-screen.png)
-![w:1918](screenshots/gameplay.png)
-![w:1918](screenshots/leaderboard.png)
+![w:1918](../screenshots/start-screen.png)
+![w:1918](../screenshots/gameplay.png)
+![w:1918](../screenshots/leaderboard.png)
 
 ---
 

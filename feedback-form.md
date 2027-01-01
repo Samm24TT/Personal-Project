@@ -67,7 +67,7 @@
 ☐ MP3 upload (file browser)
 ☐ Pause / Resume
 ☐ Settings panel (scroll speed, particles)
-☐ Leaderboard
+☐ Personal best (your best score for each song)
 
 **7. How useful was the settings panel?**
 
@@ -77,7 +77,7 @@
 ☐ Not useful
 ☐ Didn't try it
 
-**8. How was the leaderboard experience?**
+**8. What did you think of seeing your personal best after each song?**
 
 ☐ Fun — motivated me to play again
 ☐ Okay — nice to have

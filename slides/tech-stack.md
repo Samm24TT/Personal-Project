@@ -48,8 +48,8 @@ Samuel · https://github.com/Samm24TT
 | Framework | React 19 + Vite 8 | Fast HMR, modern tooling |
 | Rendering | HTML5 Canvas | 60fps game loop, pixel-level control |
 | Audio | Web Audio API | In-browser beat detection, no server |
-| Styling | CSS (glassmorphism) | Modern UI, no extra dependencies |
-| Storage | localStorage | Per-song leaderboards, zero backend |
+| Styling | Plain CSS | Gig poster design, no extra dependencies |
+| Storage | localStorage | Settings and personal bests, zero backend |
 | Testing | Vitest | Fast unit tests, Vite-native |
 | Hosting | Vercel | Static deploy, instant rollbacks |
 
@@ -102,8 +102,8 @@ Project-specific guidance for Anybeat development.
 | **Input + Judgement** | Keyboard manager, hit detection, scoring |
 | **Audio Pipeline** | MP3 upload, Web Audio API, beat detection |
 | **Beatmap Engine** | Onset detection, lane distribution, density control |
-| **Visual Polish** | Glassmorphism, particles, hit effects, combo display |
-| **UX Features** | Pause/resume, settings panel, leaderboard |
+| **Visual Polish** | Gig poster design, a shape for every lane, particles, results poster |
+| **UX Features** | Pause/resume, settings panel, personal best per song |
 | **Testing** | Vitest unit tests for all engine modules |
 
 ---

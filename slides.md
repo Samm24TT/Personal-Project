@@ -49,8 +49,8 @@ Combo streaks multiply your score.
 <!-- 20s -->
 🎮 Every song is a new level — infinite replayability
 ⚡ Beat detection runs entirely in the browser — no server needed
-🏆 Leaderboard tracks your best scores per song
-🎨 Glassmorphism UI with combo multipliers and visual effects
+⭐ Your personal best is saved for each song
+🎨 Every song gets its own gig poster, with your run printed on it
 
 ![Leaderboard](screenshots/leaderboard.png)
 

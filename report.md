@@ -20,7 +20,7 @@ https://github.com/Samm24TT/Personal-Project
 
 ### Skill: Rhythm Game Development
 - **File:** `.claude/skills/rhythm-game/SKILL.md`
-- **Purpose:** Project-specific guidance for BeatStrike — architecture rules, canvas rendering, beat detection pipeline, code style conventions
+- **Purpose:** Project-specific guidance for Anybeat — architecture rules, canvas rendering, beat detection pipeline, code style conventions
 - **Used for:** Every coding session — provided context on state management, file boundaries, draw order, and timing rules
 
 ### Subagent: Beatmap Generator
@@ -53,9 +53,9 @@ Covers: stack, agents, skills, methodology, trigger, commands, MCP integration.
 | **Input + Judgement** | Keyboard manager, hit detection, scoring |
 | **Audio Pipeline** | MP3 upload, Web Audio API, beat detection |
 | **Beatmap Engine** | Onset detection, lane distribution, density control |
-| **Visual Polish** | Glassmorphism, particles, hit effects, combo display |
-| **UX Features** | Pause/resume, settings panel, leaderboard |
-| **Testing** | Vitest unit tests for all engine modules (90+ tests) |
+| **Visual Polish** | Gig poster design, a shape for every lane, particles, results poster |
+| **UX Features** | Pause/resume, settings panel, personal best per song |
+| **Testing** | Vitest unit tests for all engine modules (140+ tests) |
 
 Claude Code was used throughout for implementation, debugging, code review, and test generation. The Skill provided architecture guidance, and the Agent handled beat detection tuning. MCP enabled direct filesystem access for efficient development.
 
